@@ -1,0 +1,28 @@
+# 数据与运行时（不入库）
+data/
+导出数据/
+导入数据/
+dashboard/.cache/
+dashboard/.runtime/
+exporter/.runtime/
+services/collector/.runtime/
+*.pkl
+*.db
+*.db-journal
+*.log
+debug.log
+
+# 采集工作目录（浏览器/登录态/下载）
+.pw-browsers/
+downloads/
+storage/
+logs/
+
+# 备份
+_backup/
+
+# 其他
+__pycache__/
+*.pyc
+.screenshots/
+.trae-html-share-packages/

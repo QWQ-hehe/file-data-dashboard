@@ -1,0 +1,200 @@
+# 重构迁移计划
+
+本文件是「按 `services/` 包结构重构」的执行清单。规则依据见 `.trae/rules/migration.md`（冲突时以其为准）。
+
+**执行方式**：一次只做一步，做完勾选验收项，再进入下一步。任一步验收不通过就停在原地，不回退到下一步。
+
+---
+
+## 0. 前置约定
+
+| 项目 | 约定 |
+|---|---|
+| 当前结构 | `dashboard/`（前端+查询+关系维护）、`exporter/`（采集）、`import_to_db.py`、`data/`、`导出数据/` |
+| 目标结构 | `services/{web,collector,query,maintenance,shared}`、`web/`、`data/`、`runtime/`、`downloads/` |
+| 每步改动范围 | 只允许出现本步列出的文件变化；超出范围必须先在文档里补写理由 |
+| 备份要求 | 每步开始前对 `dashboard/`、`exporter/`、`启动看板.bat` 做一次整目录复制备份 |
+| 规则即时生效 | `migration.md` 的 5 条约束在本步新增/修改的代码上立即生效，不允许「先留兼容分支后面再改」 |
+
+---
+
+## 步骤 1 · 采集层归位
+
+**目标**：把采集相关代码与入库脚本收拢为 `services/collector/` 一个包，其余不动。
+
+**改动范围**
+
+```
+exporter/                     → services/collector/
+  export.py, login.py, probe.py
+  config/platforms.py
+  lib/{env,browser,lock,download,human,logger,accounts}.py
+  platforms/{meituan,eleme,jd,qimai}.py
+import_to_db.py               → services/collector/importer.py        （统一编码修正常量的来源同步改为 paths.py）
+新增 services/__init__.py
+新增 services/collector/__init__.py
+新增 services/shared/__init__.py
+新增 services/shared/paths.py                                          （最小版：ROOT / DATA_DIR / DB_PATH / DOWNLOADS_DIR / LOG_DIR / PW_BROWSERS_DIR / PROFILES_DIR）
+```
+
+**执行要点**
+
+1. 目录整体搬迁，**不改采集业务逻辑**。
+2. 入口改为模块方式：`python -m services.collector.export --platform ... --report ...`；同步修改 `probe.py`、`login.py` 的 `sys.path.insert`。
+3. `lib/env.py` 的浏览器路径改为 `from services.shared.paths import PW_BROWSERS_DIR`，并保持 `import lib.env` 早于 `import playwright`。
+4. `importer.py` 的 `ROOT` 改为 `from services.shared.paths import ROOT`（不再 `os.path.dirname(__file__)`）。
+5. 数据目录不动：`exporter/downloads`、`exporter/storage`、`exporter/logs`、`.pw-browsers` 先原地保留，只调整常量指向。
+
+**验收标准**
+
+- [ ] `python -m services.collector.export --platform meituan --report orders --start <d1> --end <d2>` 成功产出一个 CSV
+- [ ] CSV 落在原有下载目录，文件名与改造前规则一致
+- [ ] `python -m services.collector.importer` 成功入库，`data/unified.db` 有新数据，日志无异常
+- [ ] 全局搜索 `sys.path`，`services/collector/` 下零命中
+- [ ] 全局搜索 `os.path.dirname(os.path.abspath(__file__))`，`importer.py` 零命中
+- [ ] 手工跑一次登录态校验（`login.py`）可正常拉起浏览器
+
+**回滚点**：删除 `services/`，把备份的 `exporter/` 与 `import_to_db.py` 还原。
+
+---
+
+## 步骤 2 · 服务层拆分（web 只留路由）
+
+**目标**：`dashboard/server.py`（1030 行）拆为「HTTP 路由」与「采集编排/调度」两块，`sys.path.insert` 全部清零。
+
+**改动范围**
+
+```
+dashboard/server.py
+  ├─ 任务编排（_run_task / start_collect / _update_task / open_login / compute_gaps / fill_gaps）
+  │     → services/collector/pipeline.py
+  ├─ 定时调度（schedule_worker / load_schedule / save_schedule / _next_run / schedule_progress）
+  │     → services/collector/scheduler.py
+  ├─ 状态与任务持久化（load_tasks / save_tasks / load_state / save_state / status）
+  │     → services/collector/state_store.py
+  └─ 路由与静态托管（Handler / do_GET / do_POST / _json / 参数校验）
+        → services/web/app.py + services/web/router.py
+新增 services/web/__init__.py
+修改 启动看板.bat（入口改 `-m services.web.app`）
+```
+
+**执行要点**
+
+1. 先抽 `state_store`（无业务依赖，最安全），再抽 `pipeline`，最后抽 `scheduler`。
+2. 路由层只做：解析参数 → 调业务函数 → 序列化响应；**不得**在路由里读 `tasks.json` 或直接起子进程。
+3. `runtime`、`cache` 等目录常量统一从 `services/shared/paths.py` 取；若本步引入 `runtime/` 之外的新常量，只允许新增不改旧值。
+4. 全部改完后删除 `dashboard/server.py`，`启动看板.bat` 指向新入口并保留 `cd /d "%~dp0"`。
+5. 本步不搬前端，`web` 层静态目录仍指向 `dashboard/`。
+
+**验收标准**
+
+- [ ] `GET /api/status` 返回结构、字段、平台顺序与改造前完全一致（对比保存的基线 JSON）
+- [ ] `GET /api/tasks` 返回最近 30 条任务，字段一致
+- [ ] `POST /api/collect` 能建任务并跑完一次真实采集，任务状态正确回写
+- [ ] `GET /api/schedule`、`POST /api/pause`、`/api/auth`、`/api/gaps` 行为不变
+- [ ] 双击 `启动看板.bat` 能打开 `http://127.0.0.1:8788/`
+- [ ] 全局搜索 `sys.path`，全项目零命中
+- [ ] `dashboard/server.py` 已删除，无残留引用
+
+**回滚点**：还原 `dashboard/server.py` 与 `启动看板.bat` 备份，删除 `services/web/`、`services/collector/{pipeline,scheduler,state_store}.py`。
+
+---
+
+## 步骤 3 · 查询层拆分（保持 `query_dashboard` 签名）
+
+**目标**：`dashboard/build_data.py`（1847 行）拆为 `services/query/` 包，对外只暴露稳定接口。
+
+**改动范围**
+
+```
+dashboard/build_data.py
+  ├─ scan_files / read_table                    → services/query/scanner.py
+  ├─ classify / 列识别 / num / parse_date       → services/query/extractor.py
+  ├─ extract / store_identity / load_store_map  → services/query/stores.py + extractor.py
+  ├─ resolve_product / classify_category        → services/query/products.py
+  ├─ normalize_region                           → services/query/regions.py
+  ├─ rebuild 聚合（KPI/序列/榜单/结构）          → services/query/aggregator.py
+  ├─ pickle 缓存与签名                          → services/query/cache.py
+  └─ data.js 写出                               → services/query/writer.py
+新增 services/query/__init__.py（导出 query_dashboard / rebuild / fresh_extract）
+删除 dashboard/.cache/extract.pkl
+```
+
+**执行要点**
+
+1. 按「解析 → 抽取 → 聚合 → 输出」顺序逐个搬函数，**保留原函数名与签名**。
+2. `services/query/__init__.py` 只 re-export `query_dashboard(filters)` 与 `rebuild(write, filters)`，其他模块不得直接从子模块 import 业务函数。
+3. 所有数据与缓存路径改从 `services/shared/paths.py` 取（`EXTRACT_CACHE_FILE = CACHE_DIR / "extract.pkl"`）。
+4. 搬迁完成后删除旧缓存文件，冷启动重建一次，确认新缓存生成位置正确。
+5. 缓存签名所用的 `_CACHE_VERSION` 提升 1，避免旧结构被判为命中。
+
+**验收标准**
+
+- [ ] 迁移前保存一份 `data.js` 基线；迁移后重新生成，除文件头「生成时间」外内容完全一致（用脚本比对，忽略时间戳行）
+- [ ] `query_dashboard({})` 返回的 KPI 与基线一致：GMV 3,658,787.07 / 订单 231,646 / 门店 5,226
+- [ ] `GET /api/dashboard` 耗时与迁移前同一量级（冷启动约 9s、热请求 5s 左右，浮动 ±30% 以内）
+- [ ] `?platform=meituan` 与日期区间筛选返回记录数一致
+- [ ] 旧 `dashboard/.cache/extract.pkl` 已删除，新 `data/cache/extract.pkl` 冷启动后生成
+- [ ] `dashboard/build_data.py` 已删除，全项目无 `from build_data import` 残留
+- [ ] `services/query/` 内无 `BASE.parent`、无 `sys.path`、无硬编码路径
+
+**回滚点**：还原 `dashboard/build_data.py` 备份并删除 `services/query/`；缓存删除后冷启动会自动重建，无需额外恢复。
+
+---
+
+## 步骤 4 · 前端与数据目录分家
+
+**目标**：代码目录与数据目录彻底分离，收口全部路径常量，完成规则 ⑤ 的终态。
+
+**改动范围**
+
+```
+dashboard/index.html          → web/index.html
+dashboard/data.js             → web/data/data.js            （生成物，路径由 writer 决定）
+dashboard/.runtime/*          → runtime/
+dashboard/.cache/*            → data/cache/
+exporter/downloads/*          → downloads/
+exporter/storage/*            → data/profiles/（或保留原地，二选一并写进 paths.py）
+exporter/logs/*               → logs/
+exporter/.pw-browsers/*       → assets/pw-browsers/
+导出数据/*                     → 导入数据/（可选，需同步 importer 常量）
+启动看板.bat                   → 终态入口与目录
+```
+
+**执行要点**
+
+1. 先改 `services/shared/paths.py` 的常量指向新位置，再搬文件，避免运行期半新半旧。
+2. `启动看板.bat` 的入口、`pipeline.py` 里 `export.py` 子进程的 `cwd`、`lib/env.py` 的浏览器路径三者同步更新后再启动验证。
+3. `writer.py` 输出路径改为 `WEB_DIR / "data" / "data.js"`，同步改 `index.html` 的 `<script src>`。
+4. 搬完后删除空的 `dashboard/`、`exporter/` 目录，清理所有 `__pycache__` 与旧缓存。
+5. 更新 `ARCHITECTURE.md` 的数据资产清单与依赖图路径。
+
+**验收标准**
+
+- [ ] 双击 `启动看板.bat`，`http://127.0.0.1:8788/` 首屏 KPI、图表正常渲染
+- [ ] 平台筛选、日期区间筛选、门店筛选均正常，无 404、无「正在更新…」卡死
+- [ ] 执行一次采集：文件落 `downloads/`、任务落 `runtime/tasks.json`、日志落 `logs/`
+- [ ] 登录窗口能拉起，浏览器来自 `assets/pw-browsers/`（确认 `PLAYWRIGHT_BROWSERS_PATH`）
+- [ ] `data/cache/extract.pkl` 位于新位置，删除后可正常冷启动重建
+- [ ] 全项目无 `BASE.parent`、无 `sys.path`、无硬编码绝对路径（`paths.py` 除外）
+- [ ] `dashboard/`、`exporter/` 目录已不存在，全项目无残留引用
+- [ ] `ARCHITECTURE.md`、`MIGRATION_PLAN.md` 路径描述与实际一致
+
+**回滚点**：还原第 4 步前的整项目备份（本步涉及数据搬迁，建议整目录快照）。
+
+---
+
+## 进度看板
+
+| 步骤 | 状态 | 完成时间 | 备注 |
+|---|---|---|---|
+| 1 采集层归位 | ☐ 未开始 | | |
+| 2 服务层拆分 | ☐ 未开始 | | |
+| 3 查询层拆分 | ☐ 未开始 | | |
+| 4 前端与数据分家 | ☐ 未开始 | | |
+
+## 变更记录
+
+| 日期 | 步骤 | 变更摘要 | 验收结果 |
+|---|---|---|---|
+| | | | |
