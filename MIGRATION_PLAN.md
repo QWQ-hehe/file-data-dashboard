@@ -130,13 +130,27 @@ dashboard/build_data.py
 
 **验收标准**
 
-- [ ] 迁移前保存一份 `data.js` 基线；迁移后重新生成，除文件头「生成时间」外内容完全一致（用脚本比对，忽略时间戳行）
+- [ ] 迁移前保存一份 `data.js` 基线；迁移后重新生成，除文件头「生成时间」外内容完全一致（用 `tools/diff_data_js.py` 比对，忽略 `generatedAt`）
 - [ ] `query_dashboard({})` 返回的 KPI 与基线一致：GMV 3,658,787.07 / 订单 231,646 / 门店 5,226
-- [ ] `GET /api/dashboard` 耗时与迁移前同一量级（冷启动约 9s、热请求 5s 左右，浮动 ±30% 以内）
+- [ ] 筛选查询耗时不超过基线 110%，或绝对增量 < 500ms（基线：`platform=meituan` + 日期区间，`query_dashboard` 热请求中位数 1.833s）
 - [ ] `?platform=meituan` 与日期区间筛选返回记录数一致
 - [ ] 旧 `dashboard/.cache/extract.pkl` 已删除，新 `data/cache/extract.pkl` 冷启动后生成
 - [ ] `dashboard/build_data.py` 已删除，全项目无 `from build_data import` 残留
 - [ ] `services/query/` 内无 `BASE.parent`、无 `sys.path`、无硬编码路径
+
+**基线快照**：`docs/handoff/step3_baseline/data.before.js`（SHA256 `DD35E346…E5E1F`），详见 `docs/handoff/step3-baseline.md`。注意：快照为新生成版本（40 个源文件），与 git 里旧的 `data.js` 不同，**不能拿 HEAD 的 data.js 当基线**。
+
+**提交粒度（5 个 commit，逐个跑基线比对）**
+
+| # | 内容 | 比对 |
+|---|---|---|
+| 1 | 建 `services/query/` 骨架，`__init__.py` 只 re-export，各模块空文件 + 依赖方向注释 | 不跑（无逻辑搬移） |
+| 2 | `scanner` + `extractor` 搬移，`build_data.py` 改为调用新模块 | 跑基线 |
+| 3 | `stores / products / regions` 搬移 | 跑基线 |
+| 4 | `aggregator + cache + writer` 搬移 | 跑基线 |
+| 5 | 删 `build_data.py` 残留，确认无循环 import | 跑基线 + 筛选耗时 |
+
+每个 commit 的 message 注明「步骤 3 第 N/5 步，行为等价，基线比对通过」，便于 `git bisect` 精确定位回归层。
 
 **回滚点**：还原 `dashboard/build_data.py` 备份并删除 `services/query/`；缓存删除后冷启动会自动重建，无需额外恢复。
 
