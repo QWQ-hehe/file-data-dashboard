@@ -19,7 +19,7 @@ if not errorlevel 1 (
 )
 
 echo Starting dashboard server (minimized window; close it to stop)...
-start "dashboard %PORT%" /min "%PY%" -m dashboard.server
+start "dashboard %PORT%" /min "%PY%" -m services.web.app
 
 set /a n=0
 :wait

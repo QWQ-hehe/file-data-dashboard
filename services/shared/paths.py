@@ -18,6 +18,11 @@ RAW_DIR = DATA_DIR / "raw"
 DB_PATH = DATA_DIR / "unified.db"
 EXPORT_DIR = ROOT / "导出数据"
 
+# 看板运行时（任务队列 / 状态 / 采集计划）
+DASHBOARD_DIR = ROOT / "dashboard"
+STATIC_DIR = DASHBOARD_DIR
+RUNTIME_DIR = DASHBOARD_DIR / ".runtime"
+
 # 采集侧工作目录
 STORAGE_DIR = COLLECTOR_DIR / "storage"
 PROFILES_DIR = STORAGE_DIR

@@ -88,13 +88,13 @@ dashboard/server.py
 
 **验收标准**
 
-- [ ] `GET /api/status` 返回结构、字段、平台顺序与改造前完全一致（对比保存的基线 JSON）
-- [ ] `GET /api/tasks` 返回最近 30 条任务，字段一致
-- [ ] `POST /api/collect` 能建任务并跑完一次真实采集，任务状态正确回写
-- [ ] `GET /api/schedule`、`POST /api/pause`、`/api/auth`、`/api/gaps` 行为不变
-- [ ] 双击 `启动看板.bat` 能打开 `http://127.0.0.1:8788/`
-- [ ] 全局搜索 `sys.path`，全项目零命中
-- [ ] `dashboard/server.py` 已删除，无残留引用
+- [x] `GET /api/status` 返回结构、字段、平台顺序与改造前完全一致（对比保存的基线 JSON）
+- [x] `GET /api/tasks` 返回最近 30 条任务，字段一致
+- [x] `POST /api/collect` 能建任务并跑完一次真实采集，任务状态正确回写
+- [x] `GET /api/schedule`、`POST /api/pause`、`/api/auth`、`/api/gaps` 行为不变
+- [x] 双击 `启动看板.bat` 能打开 `http://127.0.0.1:8788/`
+- [x] 全局搜索 `sys.path`，全项目零命中
+- [x] `dashboard/server.py` 已删除，无残留引用
 
 **回滚点**：还原 `dashboard/server.py` 与 `启动看板.bat` 备份，删除 `services/web/`、`services/collector/{pipeline,scheduler,state_store}.py`。
 
