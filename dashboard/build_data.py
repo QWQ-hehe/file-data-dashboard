@@ -1160,12 +1160,14 @@ def get_extract_cache():
         return _EXTRACT_CACHE
 
 
+# TODO: 待迁移至 services/query/（步骤 3 第 2~5 步），当前保留为唯一实现
 def query_dashboard(filters=None):
     """基于已解析明细生成筛选结果，不重复读取原始文件。"""
     return rebuild(write=False, filters=filters or {}, _cached=get_extract_cache())["data"]
 
 
 # ---------------------------------------------------------------- 主流程
+# TODO: 待迁移至 services/query/（步骤 3 第 2~5 步），当前保留为唯一实现
 def rebuild(write=True, filters=None, _cached=None):
     global _EXTRACT_CACHE
     if _cached is None:
