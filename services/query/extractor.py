@@ -128,3 +128,35 @@ def pick_store_id_col(head):
         if cand in head:
             return cand
     return None
+
+
+# 参与抽取/汇总的平台范围（单一来源，供 stores 等维度模块复用）
+DELIVERY_PLATFORMS = ("meituan", "eleme", "jd")
+INCLUDE = DELIVERY_PLATFORMS + ("qimai",)
+
+REGION_ALIASES = {
+    "内蒙古自治区": "内蒙古", "广西壮族自治区": "广西", "广西壮族": "广西",
+    "西藏自治区": "西藏", "宁夏回族自治区": "宁夏", "宁夏回族": "宁夏",
+    "新疆维吾尔自治区": "新疆", "新疆维吾尔": "新疆",
+    "香港特别行政区": "香港", "澳门特别行政区": "澳门",
+}
+
+
+def normalize_region(value, province=False):
+    """统一省市名称，合并“上海/上海市”等等价写法。"""
+    text = re.sub(r"\s+", "", str(value or ""))
+    if not text:
+        return ""
+    text = REGION_ALIASES.get(text, text)
+    text = re.sub(r"(省|市|自治区)$", "", text) if province else re.sub(r"市$", "", text)
+    return REGION_ALIASES.get(text, text)
+
+
+def norm_id(v):
+    """平台门店 ID 统一按去空白后的文本匹配，兼容 Excel 数值。"""
+    if v is None:
+        return ""
+    if isinstance(v, float) and v.is_integer():
+        return str(int(v))
+    s = re.sub(r"\s+", "", str(v))
+    return s[:-2] if s.endswith(".0") else s

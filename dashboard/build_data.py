@@ -13,12 +13,10 @@
     · 推广花费按平台每日只取一份报表，避免「品牌数据/效果数据」重复叠加
     · 缺失指标留空（None），不估算、不补造
 """
-import csv
 import hashlib
 import json
 import pickle
 import re
-import sqlite3
 import threading
 import time
 from collections import defaultdict
@@ -26,7 +24,11 @@ from pathlib import Path
 
 from services.shared.paths import DB_PATH, DOWNLOAD_DIR, RAW_DIR
 from services.query.extractor import (
+    DELIVERY_PLATFORMS,
+    INCLUDE,
     classify,
+    norm_id,
+    normalize_region,
     num,
     parse_date,
     pick_date_col,
@@ -34,7 +36,9 @@ from services.query.extractor import (
     pick_store_id_col,
     read_table,
 )
+from services.query.products import resolve_product
 from services.query.scanner import scan_files
+from services.query.stores import load_store_map, store_identity
 
 BASE = Path(__file__).resolve().parent
 DOWNLOADS = DOWNLOAD_DIR
@@ -47,8 +51,6 @@ PLATFORMS = [
     {"key": "jd", "name": "京东秒送", "short": "京东", "color": "#E23A32"},
     {"key": "qimai", "name": "企迈", "short": "企迈", "color": "#00B578"},
 ]
-DELIVERY_PLATFORMS = ("meituan", "eleme", "jd")
-INCLUDE = DELIVERY_PLATFORMS + ("qimai",)
 DASHBOARD_PLATFORMS = [p for p in PLATFORMS if p["key"] in DELIVERY_PLATFORMS]
 SHORT = {p["key"]: p["short"] for p in PLATFORMS}
 PN = {p["key"]: p["name"] for p in PLATFORMS}
@@ -60,8 +62,6 @@ AD_PRIORITY = {
     "jd": ["ads"],
     "qimai": ["ads"],
 }
-
-STORE_ID_FIELDS = {"meituan": "M门店id", "eleme": "E门店id", "jd": "J门店id"}
 
 
 # ---------------------------------------------------------------- 工具函数
@@ -168,210 +168,7 @@ def div(a, b):
     return a / b if (a is not None and b) else None
 
 
-# 商品栏目归类：原始商品报表无分类字段，按商品名称关键词自动归类，仅供参考。
-# 糖度规格、加料、周边、说明等非饮品统一归入「其他」。
-def classify_category(name):
-    n = (name or "").strip()
-    if not n:
-        return "其他"
-    # 1) 糖度规格
-    if n in ("标准", "天然蔗糖", "普通糖", "低GI慢糖", "0卡甜菊糖", "慢糖") or "甜菊" in n:
-        return "其他"
-    # 2) 加料 / 口味调整（以加/去/少/双倍开头，或常见小料名单）
-    if n[:1] in ("加", "去", "少") or n.startswith("双倍"):
-        return "其他"
-    if n in ("椰果", "珍珠", "芋泥", "西米", "红豆", "脆啵啵(寒天)", "脆脆啵(寒天)",
-             "马蹄粉圆", "小丸子(芋圆)", "燕麦爆爆珠", "柚子果粒", "冻冻", "布丁",
-             "布蕾", "寒天", "小料"):
-        return "其他"
-    # 3) 周边 / 说明 / 非卖品 / 包装
-    if any(k in n for k in [
-        "贴纸", "冰箱贴", "挂件", "盲袋", "联名", "PUBG", "Chiitan", "星星子", "摇摇",
-        "磁吸", "刮刮", "旅行系列", "须知", "承诺", "贴士", "说明", "活动", "团餐",
-        "服务", "环保", "福币", "集福", "解压", "雪音", "送外卖", "送寝", "送校",
-        "小7", "高透杯", "磨砂杯", "保温袋", "下单", "校外", "畅快小绿瓶",
-    ]):
-        return "其他"
-    # 4) 套餐
-    if any(k in n for k in ["套餐", "N选", "选1", "选2", "双中杯", "双大杯", "双杯", "星选", "必喝", "人气"]):
-        return "套餐"
-    # 5) 芒果系列
-    if any(k in n for k in ["杨枝甘露", "芒果", "芒椰", "芒芒", "青芒", "多芒", "金芒", "金香芒", "满杯芒"]):
-        return "芒果系列"
-    # 6) 咖啡系列
-    if any(k in n for k in ["咖啡", "拿铁", "美式", "卡布", "摩卡", "澳白"]):
-        return "咖啡系列"
-    # 7) 奶茶 / 乳茶系列
-    if any(k in n for k in [
-        "奶茶", "奶绿", "奶青", "牛乳", "厚乳", "轻乳", "烤奶", "脏脏", "鲜奶", "奶芙",
-        "法酪", "酪", "奶昔", "酸奶", "紫米露", "可可", "生椰", "椰奶",
-    ]):
-        return "奶茶系列"
-    # 8) 果茶系列
-    if any(k in n for k in [
-        "果茶", "水果茶", "冰茶", "柠檬", "爆柠", "青柠", "香水柠", "葡萄", "草莓",
-        "桃", "橙", "橘", "百香果", "菠萝", "凤梨", "石榴", "芭乐", "山竹", "龙眼",
-        "荔枝", "杨梅", "苹果", "牛油果", "椰", "柚", "柑橘", "大橘", "金凤梨", "菠萝蜜",
-        "红苹果", "柠茶", "水果", "莓",
-    ]):
-        return "果茶系列"
-    # 9) 纯茶系列
-    if any(k in n for k in [
-        "纯茶", "清茶", "绿茶", "红茶", "乌龙", "四季春", "茉莉", "奇兰", "鸭屎香",
-        "红玉", "滇红", "翠香", "茉绿", "轻乳茶", "泰红", "泰奶",
-    ]):
-        return "纯茶系列"
-    # 10) 小食
-    if any(k in n for k in ["小食", "小吃", "鸡", "薯", "饼", "面包", "蛋糕", "酥", "麻薯", "麻糍"]):
-        return "小食"
-    return "其他"
-
-
-# ---------------------------------------------------------------- 产品标准名称映射（产品信息维护）
-_PROD_MAP_CACHE = None
-_PROD_MAP_TS = 0.0
-_PRODUCT_CACHE = {}
-
-
-def load_product_mapping():
-    """从 unified.db 读取产品信息维护：平台商品名 → 标准产品名称，标准名称 → 分类。
-    表缺失或无数据时返回空字典，降级为原名展示 + 关键词栏目兜底。"""
-    global _PROD_MAP_CACHE, _PROD_MAP_TS
-    try:
-        ts = DB_PATH.stat().st_mtime if DB_PATH.exists() else 0.0
-    except OSError:
-        ts = 0.0
-    if _PROD_MAP_CACHE is not None and ts == _PROD_MAP_TS:
-        return _PROD_MAP_CACHE
-    name_map, std_cat = {}, {}
-    if DB_PATH.exists():
-        try:
-            con = sqlite3.connect(str(DB_PATH))
-            cur = con.cursor()
-            try:
-                cur.execute("select 平台商品名称, 标准产品名称 from fact_product_mapping "
-                            "where 关联状态='已关联' and 标准产品名称 is not null "
-                            "and 标准产品名称<>''")
-                for row in cur.fetchall():
-                    if row[0] and row[1]:
-                        name_map[row[0]] = row[1]
-            except sqlite3.Error:
-                pass
-            try:
-                cur.execute("select 标准名称, 分类 from dim_product")
-                for row in cur.fetchall():
-                    if row[0] and row[1] and row[0] not in std_cat:
-                        std_cat[row[0]] = row[1]
-            except sqlite3.Error:
-                pass
-            con.close()
-        except sqlite3.Error:
-            pass
-    _PROD_MAP_CACHE = (name_map, std_cat)
-    _PROD_MAP_TS = ts
-    _PRODUCT_CACHE.clear()
-    return _PROD_MAP_CACHE
-
-
-def resolve_product(item):
-    """把平台商品名解析为标准名称与栏目。
-    返回 (std_name, category, mapped)：mapped=True 表示命中产品信息维护的标准名称。
-    结果按商品名缓存，避免同一商品在多处遍历时重复做关键词归类。"""
-    it = item or ""
-    hit = _PRODUCT_CACHE.get(it)
-    if hit is not None:
-        return hit
-    name_map, std_cat = load_product_mapping()
-    if it in name_map:
-        std = name_map[it]
-        result = (std, std_cat.get(std) or classify_category(std), True)
-    elif it in std_cat:
-        result = (it, std_cat[it], True)
-    else:
-        result = (it, classify_category(it), False)
-    _PRODUCT_CACHE[it] = result
-    return result
-
-
 # ---------------------------------------------------------------- 采集解析
-def norm_id(v):
-    """平台门店 ID 统一按去空白后的文本匹配，兼容 Excel 数值。"""
-    if v is None:
-        return ""
-    if isinstance(v, float) and v.is_integer():
-        return str(int(v))
-    s = re.sub(r"\s+", "", str(v))
-    return s[:-2] if s.endswith(".0") else s
-
-
-REGION_ALIASES = {
-    "内蒙古自治区": "内蒙古", "广西壮族自治区": "广西", "广西壮族": "广西",
-    "西藏自治区": "西藏", "宁夏回族自治区": "宁夏", "宁夏回族": "宁夏",
-    "新疆维吾尔自治区": "新疆", "新疆维吾尔": "新疆",
-    "香港特别行政区": "香港", "澳门特别行政区": "澳门",
-}
-
-
-def normalize_region(value, province=False):
-    """统一省市名称，合并“上海/上海市”等等价写法。"""
-    text = re.sub(r"\s+", "", str(value or ""))
-    if not text:
-        return ""
-    text = REGION_ALIASES.get(text, text)
-    text = re.sub(r"(省|市|自治区)$", "", text) if province else re.sub(r"市$", "", text)
-    return REGION_ALIASES.get(text, text)
-
-
-def load_store_map():
-    """门店信息维护表 → 各平台门店 ID 映射；重复 ID 不做猜测匹配。"""
-    maps = {p: {} for p in INCLUDE}
-    if not DB_PATH.exists():
-        return maps
-    with sqlite3.connect(str(DB_PATH)) as conn:
-        conn.row_factory = sqlite3.Row
-        rows = conn.execute(
-            'SELECT "统一编码", "统一名称", "省份", "城市", "操盘手", "状态", '
-            '"M门店id", "E门店id", "J门店id" FROM "dim_store_relation"'
-        ).fetchall()
-    for row in rows:
-        code = str(row["统一编码"] or "").strip()
-        if not code:
-            continue
-        rel = {"code": code, "name": str(row["统一名称"] or "").strip(),
-               "city": normalize_region(row["城市"]), "province": normalize_region(row["省份"], province=True),
-               "operator": str(row["操盘手"] or "").strip(),
-               "closed": str(row["状态"] or "").strip() == "闭店"}
-        for platform, field in STORE_ID_FIELDS.items():
-            sid = norm_id(row[field])
-            if not sid:
-                continue
-            previous = maps[platform].get(sid)
-            if previous is not None and previous.get("code") != code:
-                maps[platform][sid] = None
-            elif sid not in maps[platform]:
-                maps[platform][sid] = rel
-    return maps
-
-
-def store_identity(platform, sid, store, store_map):
-    """附加统一编码；未匹配门店使用平台内独立键，保证数据不丢失。"""
-    sid = norm_id(sid)
-    store = str(store or "").strip()
-    rel = store_map.get(platform, {}).get(sid)
-    has_store = bool(sid or store)
-    if rel:
-        return {"storeKey": rel["code"], "storeCode": rel["code"],
-                "store": rel["name"] or store, "platformStore": store,
-                "platformStoreId": sid, "matched": True,
-                "city": rel["city"], "province": rel["province"],
-                "operator": rel["operator"], "closed": rel.get("closed", False)}
-    fallback = sid or store
-    return {"storeKey": f"{platform}:{fallback}" if has_store else "",
-            "storeCode": "", "store": store, "platformStore": store,
-            "platformStoreId": sid, "matched": False if has_store else None,
-            "city": "", "province": "", "operator": "", "closed": False}
-
-
 def extract(files, store_map):
     store_days = {}
     orders = {}
