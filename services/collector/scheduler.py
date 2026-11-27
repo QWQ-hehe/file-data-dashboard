@@ -9,6 +9,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from services.collector.config.platforms import PLATFORMS
+from services.collector.lib.logger import get_logger
 from services.collector.pipeline import (
     UI_REPORTS,
     _failure_reason,
@@ -25,6 +26,8 @@ from services.collector.state_store import (
 
 
 SCHEDULE_TIMES = ["06:00", "07:30", "09:00", "09:30", "10:00", "12:00", "14:30", "18:00", "21:00"]
+
+logger = get_logger("scheduler")
 
 
 def _default_schedule():
@@ -49,8 +52,11 @@ def load_schedule():
             for key, plan in (saved.get("plans") or {}).items():
                 if key in data["plans"]:
                     data["plans"][key].update(plan)
-        except Exception:
-            pass
+        except json.JSONDecodeError as exc:
+            # 文件被截断/多写括号等：回退默认计划，但不能静默
+            logger.warning("采集计划文件内容损坏，已回退默认计划：%s (%s)", SCHEDULE_FILE, exc)
+        except Exception as exc:
+            logger.warning("采集计划文件读取失败，已回退默认计划：%s (%s)", SCHEDULE_FILE, exc)
     return data
 
 
