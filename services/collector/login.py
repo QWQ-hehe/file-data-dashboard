@@ -92,7 +92,7 @@ def main():
         for key in keys:
             login_platform(p, key, ALL_CHANNELS[key], ns.url)
 
-    print("\n全部平台登录流程结束。登录态已保存在 exporter/storage/<平台>_profile/ 下。")
+    print("\n全部平台登录流程结束。登录态已保存在 services/collector/storage/<平台>_profile/ 下。")
 
 
 if __name__ == "__main__":

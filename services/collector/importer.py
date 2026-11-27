@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-将 exporter 下载的数据（已汇总到 导出数据\\ 目录）导入 unified.db。
+将采集下载的数据（已汇总到 data/export/ 目录）导入 unified.db。
 按用户提供的 6 张主表 + 附加表结构入库，标黄字段按口径计算/判断。
-运行: python import_to_db.py
+运行: python -m services.collector.importer
 """
 import os, csv, sqlite3, shutil, re, datetime, sys
 

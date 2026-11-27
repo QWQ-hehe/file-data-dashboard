@@ -106,7 +106,7 @@ def main():
         print(f"\n✅ 导出成功: {result}")
     else:
         log.warning("导出未完成（可能尚未实现或执行失败），详见日志")
-        print("\n⚠️ 导出未完成，详见 exporter/logs/export.log")
+        print("\n⚠️ 导出未完成，详见 services/collector/logs/export.log")
 
 
 if __name__ == "__main__":

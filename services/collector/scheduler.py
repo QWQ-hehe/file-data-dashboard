@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """采集计划：读写 schedule.json、到点下发采集、进度汇总。
 
-从 dashboard/server.py 原样迁出，供 Web 路由与后台调度线程共用。
+自 Web 层拆分迁出，供 Web 路由与后台调度线程共用。
 """
 import json
 import time
