@@ -2,7 +2,7 @@
 
 本文件是 AI 在本项目内改代码时必须遵守的硬性约束。违反任意一条都视为实现错误，必须修正后再交付。
 
-适用范围：`dashboard/`、`exporter/`、`import_to_db.py` 及项目内所有脚本。
+适用范围：`web/`、`services/` 及项目内所有脚本。
 
 ---
 
@@ -38,7 +38,7 @@ BASE = Path(__file__).resolve().parent      # 当前脚本所在目录
 ROOT = BASE.parent                          # 项目根目录
 ```
 
-其余路径一律基于这两个变量拼接，例如 `ROOT / "data" / "unified.db"`、`BASE / ".runtime"`。
+其余路径一律基于这两个变量拼接，例如 `ROOT / "data" / "unified.db"`、`RUNTIME_DIR`。
 
 **禁止**
 
@@ -101,13 +101,13 @@ from playwright.sync_api import sync_playwright
 
 **必须**
 
-- 数据口径、指标计算、筛选逻辑的修改，一律改 `services/query/aggregator.py`，由它重新生成 `dashboard/data.js`。
+- 数据口径、指标计算、筛选逻辑的修改，一律改 `services/query/aggregator.py`，由它重新生成 `web/data.js`。
 - 采集范围、报表类型的修改，一律改 `exporter/config/platforms.py`。
 
 **禁止**
 
-- 直接编辑 `dashboard/data.js`（文件头已标注「自动生成，请勿手工编辑」）。
-- 直接改 `dashboard/.cache/extract.pkl` 或 `dashboard/.runtime/*.json` 当作配置使用。
+- 直接编辑 `web/data.js`（文件头已标注「自动生成，请勿手工编辑」）。
+- 直接改 `runtime/cache/extract.pkl` 或 `runtime/*.json` 当作配置使用。
 
 **原因**：这些是运行时产物，下次重建/调度会被覆盖，改动会静默丢失并制造「代码与数据不一致」的假象。
 
@@ -119,5 +119,5 @@ from playwright.sync_api import sync_playwright
 2. 无硬编码绝对路径，全部经 `BASE` / `ROOT` 推导。
 3. 门店关联仍保持「精确匹配 + 冲突不猜 + 未匹配保留」。
 4. 使用 Playwright 的脚本中 `import lib.env` 先于 `import playwright`。
-5. 未直接编辑任何生成物（`data.js`、`extract.pkl`、`.runtime/*.json`）。
+5. 未直接编辑任何生成物（`web/data.js`、`runtime/cache/extract.pkl`、`runtime/*.json`）。
 6. 改动后能从项目根目录直接启动：双击 `启动看板.bat` 能正常拉起服务并访问 `http://127.0.0.1:8788/`。

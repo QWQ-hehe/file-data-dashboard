@@ -2,33 +2,33 @@
 
 本文件描述项目的四条主流程链路，按数据流向记录：每一步的发起方、处理方、落盘位置与产出物。
 
-> 运行形态：单页看板（`dashboard/index.html`）+ 本地 Python 标准库 HTTP 服务（`dashboard/server.py`，`127.0.0.1:8788`）+ SQLite 数据中枢（`data/unified.db`）+ Playwright 采集（`exporter/`）。无前端框架、无打包步骤。
+> 运行形态：单页看板（`web/index.html`）+ 本地 Python 标准库 HTTP 服务（`services/web/`，`127.0.0.1:8788`）+ SQLite 数据中枢（`data/unified.db`）+ Playwright 采集（`services/collector/`）。无前端框架、无打包步骤。
 
 ## 分层速览
 
 | 层 | 文件 | 职责 |
 |---|---|---|
-| 展示层 | `dashboard/index.html` | 视图切换、筛选控件、图表渲染、任务状态轮询 |
-| 服务层 | `dashboard/server.py` | 静态托管 + `/api/*` 路由、任务队列、定时调度、缺口检测、调用采集子进程 |
+| 展示层 | `web/index.html` | 视图切换、筛选控件、图表渲染、任务状态轮询 |
+| 服务层 | `services/web/`（router / app） | 静态托管 + `/api/*` 路由、任务队列、定时调度、缺口检测、调用采集子进程 |
 | 数据层 | `services/query/`（aggregator / cache / writer） | 扫描 CSV → 抽取明细 → 聚合 → 写 `data.js` 或返回 JSON |
-| 数据层 | `dashboard/store_rel.py` | 门店关系表 / 门店活动配置表读写 |
+| 数据层 | `services/store/store_rel.py` | 门店关系表 / 门店活动配置表读写 |
 | 采集层 | `exporter/export.py`、`login.py`、`probe.py` | 导出入口、登录态保存、页面探测 |
 | 采集层 | `exporter/lib/*` | `env` / `browser` / `lock` / `download` / `human` / `logger` / `accounts` |
 | 采集层 | `exporter/platforms/*` | 美团、饿了么、京东、企迈四个平台的页面操作实现 |
-| 导入层 | `import_to_db.py` | 把 `导出数据/` 下 CSV 导入 `unified.db` |
+| 导入层 | `services/collector/importer.py` | 把 `data/export/` 下 CSV 导入 `unified.db` |
 
 依赖方向（单向，避免回环）：
 
 ```
-启动看板.bat → dashboard/server.py
-                 ├─→ dashboard/store_rel.py → data/unified.db
-                 ├─→ services/query → 导出数据/*.csv → dashboard/data.js
+启动看板.bat → services/web/app.py
+                 ├─→ services/store/store_rel.py → data/unified.db
+                 ├─→ services/query → data/export/*.csv → web/data.js
                  └─→ 子进程 exporter/export.py、login.py
                               ├─→ config/platforms.py
                               ├─→ lib/env.py（须先于 playwright 导入）
                               ├─→ lib/{browser,human,lock,download,logger,accounts}.py
                               └─→ platforms/{meituan,eleme,jd,qimai}.py → playwright
-import_to_db.py → 导出数据/*.csv → data/unified.db
+services/collector/importer.py → data/export/*.csv → data/unified.db
 ```
 
 ---
@@ -42,12 +42,12 @@ import_to_db.py → 导出数据/*.csv → data/unified.db
 ```
 浏览器点击采集
   → POST /api/collect
-  → server.start_collect(payload)          建任务，写入 dashboard/.runtime/tasks.json
+  → server.start_collect(payload)          建任务，写入 runtime/tasks.json
   → server._run_task(task_id)              取平台锁、组装参数
   → subprocess[sys.executable] export.py    cwd = exporter/，参数 --platform/--report/--start/--end
   → platforms/<平台>.py                    Playwright 持久化上下文打开商家后台
-  → 逐报表导出 CSV                         落盘 exporter/downloads/<平台>/
-  → import_to_db.py                        读 导出数据/ 与下载的 CSV，写入 data/unified.db
+  → 逐报表导出 CSV                         落盘 data/downloads/<平台>/
+  → services/collector/importer.py        读 data/export/ 与下载的 CSV，写入 data/unified.db
   → server.rebuild_dashboard()
   → query.rebuild(write=True)         重算并覆盖 dashboard/data.js
   → 前端 toast「看板已更新」（刷新页面查看）

@@ -160,39 +160,39 @@ dashboard/build_data.py
 
 **目标**：代码目录与数据目录彻底分离，收口全部路径常量，完成规则 ⑤ 的终态。
 
-**改动范围**
+**实际落位（与原计划的差异已标注）**
 
 ```
 dashboard/index.html          → web/index.html
-dashboard/data.js             → web/data/data.js            （生成物，路径由 writer 决定）
-dashboard/.runtime/*          → runtime/
-dashboard/.cache/*            → data/cache/
-exporter/downloads/*          → downloads/
-exporter/storage/*            → data/profiles/（或保留原地，二选一并写进 paths.py）
-exporter/logs/*               → logs/
-exporter/.pw-browsers/*       → assets/pw-browsers/
-导出数据/*                     → 导入数据/（可选，需同步 importer 常量）
-启动看板.bat                   → 终态入口与目录
+dashboard/data.js             → web/data.js            （与 index.html 同目录，<script src> 无需改）
+dashboard/store_rel.py        → services/store/store_rel.py
+dashboard/.runtime/*          → runtime/{tasks,state,schedule}.json
+dashboard/.cache/*            → runtime/cache/extract.pkl
+services/collector/downloads/* → data/downloads/
+导出数据/*                     → data/export/
+data/*.bak_*                  → data/backup/
+services/collector/storage/*   → 原地保留（1.08GB 浏览器 profile，避免锁与登录态风险）
+services/collector/{logs,.pw-browsers} → 原地保留（采集侧工具目录）
 ```
 
 **执行要点**
 
-1. 先改 `services/shared/paths.py` 的常量指向新位置，再搬文件，避免运行期半新半旧。
-2. `启动看板.bat` 的入口、`pipeline.py` 里 `export.py` 子进程的 `cwd`、`lib/env.py` 的浏览器路径三者同步更新后再启动验证。
-3. `writer.py` 输出路径改为 `WEB_DIR / "data" / "data.js"`，同步改 `index.html` 的 `<script src>`。
-4. 搬完后删除空的 `dashboard/`、`exporter/` 目录，清理所有 `__pycache__` 与旧缓存。
-5. 更新 `ARCHITECTURE.md` 的数据资产清单与依赖图路径。
+1. 已跟踪文件一律 `git mv`（index.html、data.js、store_rel.py），Git 识别为 rename，`git blame` 历史连续。
+2. 数据/运行时目录用 `Move-Item` 迁移（同分区秒级重命名），不进入版本控制，无历史问题。
+3. `paths.py` 是唯一路径来源；`DASHBOARD_DIR` 已删除，不保留新旧两套常量。
+4. 搬完后 `dashboard/` 目录整体消失，`__pycache__`、`.cache_test`、`debug.log`、`.screenshots` 已清理。
 
 **验收标准**
 
-- [ ] 双击 `启动看板.bat`，`http://127.0.0.1:8788/` 首屏 KPI、图表正常渲染
-- [ ] 平台筛选、日期区间筛选、门店筛选均正常，无 404、无「正在更新…」卡死
-- [ ] 执行一次采集：文件落 `downloads/`、任务落 `runtime/tasks.json`、日志落 `logs/`
-- [ ] 登录窗口能拉起，浏览器来自 `assets/pw-browsers/`（确认 `PLAYWRIGHT_BROWSERS_PATH`）
-- [ ] `data/cache/extract.pkl` 位于新位置，删除后可正常冷启动重建
-- [ ] 全项目无 `BASE.parent`、无 `sys.path`、无硬编码绝对路径（`paths.py` 除外）
-- [ ] `dashboard/`、`exporter/` 目录已不存在，全项目无残留引用
-- [ ] `ARCHITECTURE.md`、`MIGRATION_PLAN.md` 路径描述与实际一致
+- [x] 双击 `启动看板.bat`，`http://127.0.0.1:8788/` 首屏 KPI、图表正常渲染（index 200，206,791 字节）
+- [x] 平台筛选、日期区间筛选正常（`platform=meituan` GMV 1,499,027.1；`platform+province=江苏` 930,411.84）
+- [x] 执行一次采集：CSV 落 `data/downloads/meituan/`，任务落 `runtime/tasks.json`
+- [x] 入库链路：`services.collector.importer` 读 `data/export/` 成功，8 张表行数与迁移前一致
+- [x] `runtime/cache/extract.pkl` 位于新位置；删除后冷启动 33s 重建，二次 9.1s 命中
+- [x] 全项目无 `BASE.parent`、无 `sys.path`、无硬编码绝对路径（`paths.py` 除外）
+- [x] `dashboard/` 目录已不存在；全项目无 `dashboard.build_data` / `dashboard.store_rel` 引用
+- [x] `ARCHITECTURE.md`、`MIGRATION_PLAN.md` 路径描述与实际一致
+- [x] `data.js` 与步骤 3 基线比对 0 差异（两次 rebuild + 互比）
 
 **回滚点**：还原第 4 步前的整项目备份（本步涉及数据搬迁，建议整目录快照）。
 

@@ -12,24 +12,24 @@ SERVICES_DIR = ROOT / "services"
 COLLECTOR_DIR = SERVICES_DIR / "collector"
 SHARED_DIR = SERVICES_DIR / "shared"
 
-# 数据（原始表 + 汇总库）
+# 数据（原始表 + 汇总库 + 导出/下载 + 人工归集）
 DATA_DIR = ROOT / "data"
 RAW_DIR = DATA_DIR / "raw"
 DB_PATH = DATA_DIR / "unified.db"
-EXPORT_DIR = ROOT / "导出数据"
+EXPORT_DIR = DATA_DIR / "export"
+DOWNLOAD_DIR = DATA_DIR / "downloads"
 
 # 前端静态资源
 WEB_DIR = ROOT / "web"
 STATIC_DIR = WEB_DIR
 
-# 看板运行时（任务队列 / 状态 / 采集计划 / 缓存）—— 步骤 4B 迁至 runtime/
-RUNTIME_DIR = ROOT / "dashboard" / ".runtime"
-CACHE_DIR = ROOT / "dashboard" / ".cache"
+# 看板运行时（任务队列 / 状态 / 采集计划 / 缓存）
+RUNTIME_DIR = ROOT / "runtime"
+CACHE_DIR = RUNTIME_DIR / "cache"
 
 # 采集侧工作目录
 STORAGE_DIR = COLLECTOR_DIR / "storage"
 PROFILES_DIR = STORAGE_DIR
-DOWNLOAD_DIR = COLLECTOR_DIR / "downloads"
 LOG_DIR = COLLECTOR_DIR / "logs"
 SCREENSHOT_DIR = LOG_DIR / "screenshots"
 PW_BROWSERS_DIR = COLLECTOR_DIR / ".pw-browsers"

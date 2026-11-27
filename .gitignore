@@ -1,20 +1,15 @@
 # 数据与运行时（不入库）
 data/
-导出数据/
+runtime/
 导入数据/
-dashboard/.cache/
-dashboard/.runtime/
-exporter/.runtime/
-services/collector/.runtime/
 *.pkl
 *.db
 *.db-journal
 *.log
 debug.log
 
-# 采集工作目录（浏览器/登录态/下载）
+# 采集工作目录（浏览器/登录态）
 .pw-browsers/
-downloads/
 storage/
 logs/
 

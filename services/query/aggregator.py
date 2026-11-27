@@ -17,11 +17,13 @@ from services.query.extractor import (
     INCLUDE,
     classify,
     normalize_region,
+    norm_id,
     num,
     parse_date,
     pick_date_col,
     pick_store_col,
     pick_store_id_col,
+    read_table,
 )
 from services.query.products import resolve_product
 from services.query.scanner import scan_files
