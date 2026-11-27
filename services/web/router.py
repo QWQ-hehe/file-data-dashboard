@@ -9,7 +9,7 @@ from datetime import date
 from http.server import SimpleHTTPRequestHandler
 from urllib.parse import parse_qs, quote, urlparse
 
-from dashboard import store_rel
+from services.store import store_rel
 from services.collector.config.platforms import PLATFORMS
 from services.collector.pipeline import (
     build_message,

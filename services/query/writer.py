@@ -6,9 +6,9 @@
 """
 import json
 
-from services.shared.paths import DASHBOARD_DIR
+from services.shared.paths import WEB_DIR
 
-OUT = DASHBOARD_DIR / "data.js"
+OUT = WEB_DIR / "data.js"
 
 
 def write_dashboard(data, path=OUT):

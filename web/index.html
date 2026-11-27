@@ -2802,7 +2802,7 @@ function renderFoot() {
   const mappingText = mp.relationStores != null
     ? `统一编码：已匹配 ${fmt(mp.matchedUnifiedStores, 'int')} 家 · 待匹配 ${fmt(mp.unmatchedStores, 'int')} 个平台门店（未匹配数据仍保留）<br>` : '';
   $('#foot').innerHTML =
-    `数据来源：平台导出原表（自动采集 exporter/downloads + 人工上传 data/raw）→ build_data.py 汇总，本页只读<br>` +
+    `数据来源：平台导出原表（自动采集 data/downloads + 人工上传 data/raw）→ services/query 汇总，本页只读<br>` +
     `${esc(D.brand || '未命名品牌')} · ${esc(plats)} · 口径：日期取订单/账单日期，金额为订单收入（不含平台服务费）<br>` +
     mappingText + `缺失指标一律留空标注，未估算、未补造 · 生成于 ${esc(D.generatedAt || '—')}`;
 }
@@ -2925,7 +2925,7 @@ function collectPage() {
 
 function platformTab() {
   const banner = SERVER_OK === false
-    ? `<div class="banner">未连接本机取数服务，当前为只读状态。启动：<b>python dashboard/server.py</b>，再访问 http://127.0.0.1:8788/index.html</div>`
+    ? `<div class="banner">未连接本机取数服务，当前为只读状态。启动：<b>双击 启动看板.bat</b>（或 python -m services.web.app），再访问 http://127.0.0.1:8788/index.html</div>`
     : '';
   const plats = COLLECT.platforms || [];
   if (!CS.start) {

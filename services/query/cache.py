@@ -7,9 +7,8 @@
 import hashlib
 import pickle
 
-from services.shared.paths import DB_PATH, DASHBOARD_DIR
+from services.shared.paths import CACHE_DIR, DB_PATH
 
-CACHE_DIR = DASHBOARD_DIR / ".cache"
 EXTRACT_CACHE_FILE = CACHE_DIR / "extract.pkl"
 CACHE_VERSION = 1
 
