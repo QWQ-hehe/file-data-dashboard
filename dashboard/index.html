@@ -1,0 +1,3763 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>外卖运营看板 · 三平台</title>
+<style>
+:root{
+  --bg:#F2F3F1;--surface:#FCFDFC;--kpi:#F5F7FA;--line:#DCE1E7;--hover:#EDF2FB;--sel:#C7D8F7;
+  --ink:#0E121A;--ink2:#5D6879;--ink3:#94A3B8;--brand:#1B6FF2;--bar:#6883B3;
+  --up:#0D8A4F;--down:#C24B4B;--warn:#D63326;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+
+/* ===== 侧边导航 ===== */
+.sidebar{position:fixed;inset:0 auto 0 0;width:256px;background:#0E121A;color:#C9D1E0;
+  display:flex;flex-direction:column;z-index:50}
+.sb-brand{display:flex;gap:10px;align-items:center;padding:16px 16px 14px;border-bottom:1px solid #1B2130}
+.sb-brand .logo{width:30px;height:30px;border-radius:8px;background:#1B6FF2;color:#fff;font-size:13px;
+  display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.sb-brand .bx{min-width:0;flex:1}
+.sb-brand b{display:block;color:#fff;font-size:13px;font-weight:600;line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-brand span{display:block;color:#7C8798;font-size:11px;margin-top:3px}
+.bsw{width:100%;height:24px;border-radius:6px;background:#151B26;border:1px solid #2B3444;color:#E7EBF2;
+  font-size:12px;font-weight:600;font-family:inherit;padding:0 6px;cursor:pointer}
+.bsw:focus{outline:none;border-color:#3A4761}
+.bsw option{background:#151B26}
+.sb-nav{flex:1;overflow-y:auto;padding:10px 10px 16px}
+.sb-nav .grp{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;
+  background:transparent;border:0;color:#8B95A5;font-size:11.5px;font-weight:500;letter-spacing:.05em;
+  padding:12px 10px 5px;cursor:pointer;font-family:inherit;text-align:left}
+.sb-nav .grp:hover{color:#DCE3EE}
+.sb-nav .grp.has-on{color:#9FB4D6}
+.sb-nav .grp .chev{font-size:12px;color:#5D6879}
+.sb-nav .subs{display:none;flex-direction:column;gap:1px;padding-bottom:4px}
+.sb-nav .subs.open{display:flex}
+.sb-nav a{display:flex;align-items:center;gap:8px;color:#C9D1E0;font-size:13px;font-weight:500;
+  padding:7px 10px 7px 18px;border-radius:8px;text-decoration:none;margin-bottom:1px}
+.sb-nav a:hover{background:#181D28;color:#fff}
+.sb-nav a.on{background:var(--sel);color:var(--ink)}
+.sb-nav a .ico{width:5px;height:5px;border-radius:1.5px;background:#3B4454;flex:none}
+.sb-nav a.on .ico{background:#1B6FF2}
+.sb-nav a.leaf{margin-top:4px;padding-left:15px}
+.sb-nav .sect{color:#5F6B7C;font-size:11px;letter-spacing:.08em;padding:16px 10px 6px;
+  border-top:1px solid #1B2130;margin-top:10px}
+.sb-foot{display:flex;gap:10px;align-items:center;padding:14px 16px;border-top:1px solid #1B2130}
+.sb-foot .av{width:28px;height:28px;border-radius:50%;background:#2A3242;color:#D5DCE8;font-size:12px;
+  display:flex;align-items:center;justify-content:center}
+.sb-foot b{display:block;color:#E6EAF2;font-size:12px;font-weight:500}
+.sb-foot span{display:block;color:#75808F;font-size:11px}
+
+/* ===== 主区 ===== */
+.main{margin-left:256px;min-height:100vh}
+.seg{display:inline-flex;background:#F1F3F6;border-radius:7px;padding:2px;gap:2px}
+.seg button{border:0;background:transparent;font-family:inherit;font-size:12px;font-weight:500;
+  color:var(--ink2);padding:4px 10px;border-radius:5px;cursor:pointer;height:26px}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.sel{height:28px;border:1px solid var(--line);border-radius:6px;background:#fff;font-family:inherit;
+  font-size:12px;color:var(--ink);padding:0 8px;cursor:pointer}
+.date{height:28px;border:1px solid var(--line);border-radius:6px;font-family:inherit;font-size:12px;
+  color:var(--ink);padding:0 7px;background:#fff}
+.btn{height:28px;border:1px solid var(--line);background:#fff;border-radius:6px;font-family:inherit;
+  font-size:12px;font-weight:500;color:var(--ink);padding:0 12px;cursor:pointer}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{filter:brightness(1.05)}
+.avail{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--ink2);
+  max-width:1240px;margin:6px auto 0}
+.avail i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.content{max-width:1240px;margin:0 auto;padding:20px 24px 40px}
+.ph{margin-bottom:16px}
+.ph h1{font-size:20px;font-weight:600}
+.ph p{font-size:12px;color:var(--ink2);margin-top:3px}
+.page-filters{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-top:12px;padding:12px 14px;
+  background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.filter-field{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--ink2);position:relative}
+.filter-label{display:block}
+.page-filters input[type=date]{height:30px;width:132px;border:1px solid var(--line);border-radius:6px;
+  background:#fff;font-family:inherit;font-size:12px;color:var(--ink);padding:0 7px}
+.filter-date-range{display:flex;align-items:center;gap:5px;color:var(--ink3)}
+.page-filters .btn{height:30px}
+.filter-multi{position:relative;width:154px}
+.filter-multi-store{width:230px}
+.filter-multi-toggle{width:100%;height:30px;display:flex;align-items:center;gap:6px;border:1px solid var(--line);
+  border-radius:6px;background:#fff;font-family:inherit;font-size:12px;color:var(--ink);padding:0 8px;cursor:pointer;text-align:left}
+.filter-multi-summary{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filter-multi-chevron{color:var(--ink3);font-size:10px}
+.filter-multi-panel{position:absolute;left:0;top:35px;z-index:90;width:250px;padding:8px;background:#fff;
+  border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(15,23,42,.14)}
+.filter-multi-store .filter-multi-panel{width:330px}
+.filter-multi-panel[hidden]{display:none}
+.filter-multi-search{width:100%;height:30px;margin-bottom:6px;border:1px solid var(--line);border-radius:6px;
+  font-family:inherit;font-size:12px;color:var(--ink);padding:0 8px;outline:none}
+.filter-multi-search:focus{border-color:var(--brand)}
+.filter-multi-options{max-height:230px;overflow-y:auto}
+.filter-multi-option{display:flex;flex-direction:row;align-items:center;gap:7px;padding:6px 4px;border-radius:5px;
+  color:var(--ink);font-size:12px;cursor:pointer}
+.filter-multi-option:hover{background:var(--hover)}
+.filter-multi-option input{flex:none;margin:0}
+.filter-multi-option span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filter-multi-hint,.filter-multi-empty{padding:8px 4px;color:var(--ink3);font-size:11px}
+.filter-multi-actions{display:flex;justify-content:flex-end;align-items:center;gap:6px;padding-top:7px;margin-top:6px;
+  border-top:1px solid var(--line)}
+.filter-multi-actions .btn{height:26px}
+.filter-multi-actions .filter-bulk{display:flex;gap:6px;margin-right:auto}
+.filter-multi-all{border-bottom:1px solid var(--line);margin-bottom:6px;padding-bottom:7px;font-weight:500}
+.filter-status{font-size:11px;color:var(--brand);padding-bottom:6px}
+.filter-date-error{flex-basis:100%;color:var(--warn);font-size:11px}
+.filter-date-error:empty{display:none}
+.page-filters input[type=date].filter-date-invalid{border-color:var(--warn);background:#FFF5F4}
+.page-filters.loading input,.page-filters.loading .filter-multi-toggle{opacity:.65}
+
+/* ===== 区块卡 ===== */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;
+  margin-bottom:16px}
+.sh{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.sh h2{font-size:16px;font-weight:600}
+.sh p{font-size:12px;color:var(--ink2);margin-top:2px}
+.sh .acts{margin-left:auto;display:flex;align-items:center;gap:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+
+/* ===== KPI ===== */
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px 16px 12px;min-height:92px;
+  display:flex;flex-direction:column;justify-content:space-between}
+.kpi .kl{font-size:12px;color:var(--ink2);display:flex;align-items:center;gap:4px}
+.kpi .kl i{font-style:normal;color:var(--ink3);font-size:11px;cursor:help}
+.kpi .kv{font-size:25px;font-weight:600;line-height:1.15;margin-top:8px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.kpi .kv .ku{font-size:13px;font-weight:400;color:var(--ink2);margin-left:4px}
+.kpi .kv.na{color:var(--ink3)}
+.kpi .kd{font-size:11.5px;color:var(--ink3);margin-top:6px}
+.kpi .kd b{font-weight:500;color:var(--ink2)}
+.kpi .kd b.up{color:var(--up)}.kpi .kd b.down{color:var(--down)}
+.kpis.no-delta .kpi .kd{display:none}
+.kpis.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* 页面 TAB / 分档 chips / 指标得分 */
+.pg-tabs{display:inline-flex;background:#F1F3F6;border-radius:8px;padding:3px;gap:3px;margin-bottom:14px}
+.pg-tabs button{border:0;background:transparent;font-family:inherit;font-size:13px;font-weight:500;
+  color:var(--ink2);padding:6px 16px;border-radius:6px;cursor:pointer}
+.pg-tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:28px;border:1px solid var(--line);background:#fff;border-radius:6px;font-family:inherit;
+  font-size:12px;color:var(--ink2);padding:0 10px;cursor:pointer}
+.chip.on{border-color:var(--brand);color:var(--brand);background:#F2F7FF}
+.inds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.inds .ind{background:var(--kpi);border:1px solid var(--line);border-radius:8px;padding:12px 14px;
+  display:flex;flex-direction:column;gap:2px}
+.inds .ind b{font-size:12px;font-weight:500;color:var(--ink2)}
+.inds .ind i{font-style:normal;font-size:11px;color:var(--ink3)}
+.inds .ind strong{font-size:22px;font-weight:600;margin-top:2px}
+.inds .ind strong.na{color:var(--ink3);font-size:15px;padding:4px 0}
+.inds .ind span{font-size:11px;color:var(--ink3)}
+/* 评价明细 */
+.pg-tabs.sm{margin-bottom:10px}
+.pg-tabs.sm button{font-size:12px;padding:5px 12px}
+.rv-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.rv-filters label{font-size:12px;color:var(--ink2)}
+.rv-list .rv-item{border-bottom:1px solid #EEF1F4;padding:14px 2px}
+.rv-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--ink2)}
+.rv-top .av{width:22px;height:22px;border-radius:50%;background:#EAF0FB;color:var(--brand);
+  font-size:11px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.rv-store{font-size:13px;font-weight:600;color:var(--ink)}
+.rv-meta{color:var(--ink3)}
+.badge{background:#EAF3FF;color:var(--brand);border-radius:4px;padding:1px 6px;font-size:11px}
+.rv-score{font-size:12px;color:var(--ink2);margin:6px 0}
+.stars{color:#F5A623;letter-spacing:1px}
+.rv-body{font-size:13px;color:var(--ink);margin-top:2px}
+.rv-reply{font-size:12px;color:var(--ink2);margin-top:6px;background:var(--kpi);
+  border-radius:6px;padding:8px 10px}
+
+/* ===== 表格 ===== */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead th{height:40px;font-size:12px;font-weight:500;color:var(--ink2);text-align:right;
+  border-bottom:1px solid var(--line);padding:0 12px;white-space:nowrap;background:var(--surface)}
+thead th:first-child,tbody td:first-child{text-align:left}
+tbody td{height:48px;font-size:13px;font-weight:600;border-bottom:1px solid #EEF1F4;padding:0 12px;
+  text-align:right;white-space:nowrap}
+tbody tr:hover{background:var(--hover)}
+tbody td .sub{display:block;font-size:12px;font-weight:400;color:var(--ink3);margin-top:1px}
+.td-empty{height:150px;text-align:center!important;font-weight:400!important;color:var(--ink3)!important;
+  font-size:12px}
+.pager{display:flex;align-items:center;justify-content:flex-end;gap:10px;font-size:12px;color:var(--ink2);
+  margin-top:12px}
+.pager button{height:26px;border:1px solid var(--line);background:#fff;border-radius:6px;font-family:inherit;
+  font-size:12px;color:var(--ink2);padding:0 10px;cursor:pointer}
+.pager button:disabled{opacity:.45;cursor:default}
+
+/* ===== 图表 ===== */
+.chart-ph{height:var(--h,240px);border:1px dashed var(--line);border-radius:8px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  color:var(--ink3);font-size:12px;
+  background:repeating-linear-gradient(to bottom,transparent 0 39px,#EFF2F5 39px 40px)}
+.chart-ph b{font-size:13px;font-weight:500;color:var(--ink2)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--ink2);align-items:center}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:middle}
+
+/* ===== 商品销售概览 ===== */
+.prod-chips{margin:10px 0 12px}
+.panel-sub{font-size:12px;font-weight:600;color:var(--ink2);margin:0 0 8px}
+.pie-wrap{display:flex;gap:16px;align-items:flex-start}
+.pie-wrap svg{flex:0 0 340px;max-width:340px}
+.pie-legend{flex:1;display:flex;flex-direction:column;gap:6px;padding-top:6px}
+.pie-leg{display:flex;align-items:center;gap:8px;font-size:12px}
+.pie-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;flex:0 0 10px}
+.pie-leg-name{flex:1;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pie-leg-val{color:var(--ink3);white-space:nowrap}
+.tag-new{color:#0D8A4F;background:rgba(13,138,79,.08);border-color:rgba(13,138,79,.3)}
+.tag-unmap{color:#94A3B8;background:#F1F5F9;border-color:#E2E8F0}
+.prod-dropdown{position:relative;display:inline-block;margin:8px 0 10px;z-index:5}
+.prod-drop-btn{min-width:200px;justify-content:space-between}
+.prod-drop-panel{position:absolute;top:calc(100% + 4px);left:0;min-width:300px;max-width:360px;
+  background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(15,23,42,.12);
+  padding:8px;z-index:20}
+.prod-drop-actions{display:flex;gap:8px;padding-bottom:6px;border-bottom:1px solid #EEF2F7;margin-bottom:6px}
+.prod-drop-list{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.prod-check{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:4px;cursor:pointer;font-size:12px;color:var(--ink2)}
+.prod-check:hover{background:#F7F9FC}
+.prod-check input{accent-color:var(--primary)}
+.cat-row{cursor:pointer;background:#F7F9FC}
+.cat-row:hover{background:#EEF3FA}
+.cat-row td{font-weight:500}
+.cat-caret{display:inline-block;width:14px;color:var(--ink3)}
+.cat-sub td{background:#fff;color:var(--ink2)}
+.cat-sub td:nth-child(3){padding-left:24px}
+
+/* ===== 表单 / 其他 ===== */
+.form{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.form label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--ink2)}
+.form input[type=date],.form select{height:30px;border:1px solid var(--line);border-radius:6px;
+  font-family:inherit;font-size:12px;color:var(--ink);padding:0 8px;background:#fff}
+.hint{font-size:12px;color:var(--ink3);margin-top:10px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{border:1px solid transparent;background:transparent;font-family:inherit;font-size:12px;
+  font-weight:500;color:var(--ink2);padding:5px 12px;border-radius:6px;cursor:pointer}
+.tabs button.on{background:var(--sel);color:var(--ink)}
+.tabs button:hover{background:var(--hover)}
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:10px;font-size:11px;
+  border:1px solid currentColor;color:var(--ink2);background:rgba(93,104,121,.06)}
+.note{font-size:12px;color:var(--ink3);margin-top:10px}
+#foot{font-size:11px;color:var(--ink3);line-height:1.8;margin-top:24px;padding-top:12px;
+  border-top:1px solid var(--line)}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(10px);background:#0E121A;
+  color:#fff;font-size:12px;padding:8px 14px;border-radius:8px;opacity:0;pointer-events:none;
+  transition:.2s;z-index:99}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+/* ===== 取数工作台 ===== */
+.tabbar{display:flex;gap:2px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px;margin-bottom:16px}
+.tabbar button{border:0;background:transparent;font-family:inherit;font-size:12.5px;font-weight:500;
+  color:var(--ink2);padding:7px 14px;border-radius:6px;cursor:pointer}
+.tabbar button.on{background:#1B6FF2;color:#fff}
+.plat-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.wf-bar{display:flex;align-items:center;gap:22px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);
+  border-radius:10px;padding:10px 14px;margin-bottom:14px}
+.wf-item{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink2)}
+.wf-item > span:first-child{font-weight:500;color:var(--ink)}
+.wf-item input[type=date]{height:28px;border:1px solid var(--line);border-radius:6px;font-family:inherit;
+  font-size:12px;color:var(--ink);padding:0 7px;background:#fff}
+.wf-sep{color:var(--ink3)}
+.wf-tip{font-size:11.5px;color:var(--ink3)}
+.wf-all{display:flex;gap:10px;margin-left:4px}
+.wf-all a{color:var(--brand);font-size:11.5px;cursor:pointer;text-decoration:none}
+.plat-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.pc-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.pc-logo{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:13px;font-weight:600;flex:none}
+.pc-title{min-width:0}
+.pc-title b{font-size:13.5px;font-weight:600}
+.pc-title span{display:block;font-size:11.5px;color:var(--ink3);margin-top:2px}
+.pc-acct{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:10px;background:#EEF3FB;
+  color:#4A5A72;font-size:11px;font-style:normal;font-weight:500;vertical-align:1px;max-width:200px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc-tag{margin-left:auto;font-size:11px;padding:2px 8px;border-radius:10px;border:1px solid;white-space:nowrap}
+.pc-tag.ok{color:var(--up);border-color:#BFE3CE;background:#F1FAF4}
+.pc-tag.warn{color:#B26A00;border-color:#F0D9A8;background:#FFF9EC}
+.pc-tag.off{color:var(--ink3);border-color:var(--line);background:#F5F6F8}
+.pc-meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:10px 0;
+  border-top:1px solid #EEF1F4;border-bottom:1px solid #EEF1F4}
+.pc-meta div{font-size:11.5px;color:var(--ink3);min-width:0}
+.pc-meta b{display:block;font-size:12px;font-weight:500;color:var(--ink);margin-top:3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-note{font-size:11.5px;color:var(--ink3);margin-top:10px;min-height:18px;line-height:1.6}
+.pc-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pc-acts .btn{height:26px;font-size:12px;padding:0 10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.pc-acts .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.pc-acts .btn.ghost-danger{color:var(--down);border-color:#E8C4C4}
+.pc-reports{margin-top:14px;border-top:1px solid #EEF1F4;padding-top:12px}
+.pr-head{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink2);margin-bottom:8px}
+.pr-head span{color:var(--ink3)}
+.pr-head .pr-all{margin-left:auto;display:flex;gap:10px}
+.pr-head a{color:var(--brand);font-size:11.5px;cursor:pointer;text-decoration:none}
+.chk-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px 14px}
+.chk{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink2);cursor:pointer}
+.chk input{width:13px;height:13px;accent-color:var(--brand);cursor:pointer}
+.chk.dis{color:var(--ink3);cursor:default}
+.chk.dis input{cursor:default}
+.banner{display:flex;gap:8px;align-items:center;background:#FFF9EC;border:1px solid #F0D9A8;
+  color:#8A5A00;font-size:12px;border-radius:8px;padding:9px 12px;margin-bottom:14px}
+/* 数据缺口提醒 */
+.gap-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+.gap-desc{font-size:12px;color:var(--ink2);line-height:1.7;margin-bottom:10px}
+.gap-sum{font-size:12.5px;color:var(--ink);background:var(--kpi);border:1px solid var(--line);
+  border-radius:8px;padding:8px 12px;margin-bottom:12px}
+.gap-sum b{font-weight:600}
+.gap-avail{max-width:none;margin:0 0 12px;padding:8px 12px;background:var(--kpi);border:1px solid var(--line);
+  border-radius:8px}
+.gap-filter{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.gap-filter label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2)}
+.gap-filter input[type=date],.gap-filter select{height:28px;border:1px solid var(--line);border-radius:6px;
+  font-family:inherit;font-size:12px;color:var(--ink);padding:0 7px;background:#fff}
+.gap-selbar{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--ink2);margin-bottom:8px}
+.gap-selbar a{color:var(--brand);cursor:pointer;text-decoration:none;font-size:11.5px}
+.gap-selbar .cnt{margin-left:auto;color:var(--ink3)}
+.gap-list{max-height:288px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.gap-list table{width:100%}
+.gap-list thead th{position:sticky;top:0;z-index:1;height:34px;font-size:11.5px;background:#F7F9FB}
+.gap-list tbody td{height:34px;font-size:12px;font-weight:400}
+.gap-list td.c,.gap-list th.c{text-align:center;width:38px}
+.gap-empty{height:96px;text-align:center!important;color:var(--ink3)!important;font-size:12px}
+.gap-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+/* 取数日志 */
+.log-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:16px}
+.log{display:flex;flex-direction:column;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.log-row{display:flex;gap:10px;align-items:flex-start;padding:8px 12px;font-size:12px;
+  border-bottom:1px solid #EEF1F4;background:#fff}
+.log-row:last-child{border-bottom:0}
+.log-row .log-t{color:var(--ink3);white-space:nowrap;font-variant-numeric:tabular-nums}
+.log-row .log-p{font-weight:500;white-space:nowrap;min-width:74px}
+.log-row .log-m{color:var(--ink2);min-width:0;word-break:break-all}
+.log-row .log-s{white-space:nowrap;font-weight:500}
+.log-empty{padding:26px;text-align:center;color:var(--ink3);font-size:12px;background:#fff}
+.dropzone{border:1px dashed var(--line);border-radius:10px;background:var(--surface);padding:36px;
+  text-align:center;color:var(--ink3);font-size:12px}
+.dropzone b{display:block;font-size:13px;color:var(--ink2);margin-bottom:4px}
+/* ===== 人工上传 ===== */
+.up-box{border:1px solid var(--line);border-radius:10px;background:#fff;padding:18px 20px;max-width:820px}
+.up-grid{display:flex;gap:24px;flex-wrap:wrap}
+.up-f{display:flex;flex-direction:column;gap:7px;font-size:12.5px;color:var(--ink2)}
+.up-f select{width:220px;height:34px;border:1px solid var(--line);border-radius:7px;background:#fff;
+  font-family:inherit;font-size:13px;color:var(--ink);padding:0 8px}
+.up-f input[type=file]{font-size:12px;color:var(--ink2)}
+.up-ck{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);margin-top:12px;cursor:pointer}
+.up-acts{margin-top:14px}
+.up-acts .btn{height:34px;padding:0 18px;font-size:13px}
+.up-res{margin-top:12px;font-size:12.5px;padding:9px 12px;border-radius:8px;
+  background:rgba(13,138,79,.08);color:var(--up);border:1px solid rgba(13,138,79,.25)}
+.up-res.err{background:rgba(198,42,42,.07);color:var(--down);border-color:rgba(198,42,42,.25)}
+/* ===== 自动取数计划 ===== */
+.sched-tb{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:8px}
+.sched-tb th{font-size:12px;font-weight:500;color:var(--ink2);text-align:left;padding:9px 12px;
+  background:var(--kpi);border-bottom:1px solid var(--line);white-space:nowrap}
+.sched-tb td{padding:10px 12px;border-bottom:1px solid #EEF1F4;font-size:13px;vertical-align:middle}
+.sched-tb tr:last-child td{border-bottom:0}
+.sched-tb select{height:28px;border:1px solid var(--line);border-radius:6px;font-family:inherit;
+  font-size:12px;background:#fff;padding:0 6px}
+.sched-tb .sw{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2);cursor:pointer}
+.sched-master{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);
+  border-radius:8px;background:#FAFBFC;font-size:13px;color:var(--ink)}
+.sched-master .sw{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2);cursor:pointer}
+.sched-rows{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.sched-row{display:grid;grid-template-columns:280px 1fr 210px 150px;gap:14px;align-items:center;
+  padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.sched-row .sr-plat{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sched-row .sr-plat b{font-size:13px}
+.sched-row .sr-cron{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--ink2)}
+.sched-row .sr-cron select{height:26px;border:1px solid var(--line);border-radius:6px;
+  font-family:inherit;font-size:12px;color:var(--ink);background:#fff;padding:0 4px}
+.sched-row .sr-reports{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sched-row .sr-reports summary{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sched-row .sr-sub{font-size:11px;color:var(--ink3)}
+.sched-row .sr-time{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--ink2)}
+.sched-row .sr-acts{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.sched-foot{display:flex;gap:10px;margin-top:14px}
+@media (max-width:1100px){.sched-row{grid-template-columns:1fr;gap:8px}
+  .sched-row .sr-acts{justify-content:flex-start}}
+.msel{position:relative}
+.msel summary{cursor:pointer;font-size:12px;color:var(--brand);list-style:none;white-space:nowrap}
+.msel summary::-webkit-details-marker{display:none}
+.msel-body{position:absolute;z-index:20;left:0;top:24px;min-width:230px;background:#fff;border:1px solid var(--line);
+  border-radius:8px;box-shadow:0 8px 20px rgba(15,23,42,.12);padding:8px;max-height:260px;overflow:auto}
+.msel-body label{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink);padding:5px 6px;border-radius:5px;cursor:pointer}
+.msel-body label:hover{background:var(--hover)}
+.prog{border:1px solid var(--line);border-radius:10px;background:#fff;padding:14px 16px;margin-bottom:12px}
+.prog-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.prog-head b{font-size:14px}
+.prog-head .bar{flex:1;min-width:120px;max-width:280px;height:8px;border-radius:4px;background:#E9EDF2;overflow:hidden}
+.prog-head .bar i{display:block;height:100%;background:var(--brand)}
+.prog-head .pct{font-size:12px;color:var(--ink2)}
+.prog-head .acts{margin-left:auto;font-size:12px}
+.prog-head .acts a{color:var(--brand);cursor:pointer}
+.prog-meta{font-size:12px;color:var(--ink3);margin-top:6px}
+.prog-items{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+.prog-item{padding:8px 0;border-bottom:1px solid #F1F4F7}
+.prog-item:last-child{border-bottom:0}
+.prog-item .pi-h{font-size:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.prog-item .pi-s{font-size:11.5px;color:var(--ink3);margin-top:3px}
+@media(max-width:1000px){.plat-grid{grid-template-columns:1fr}}
+@media(max-width:1200px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis.c4{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}.pie-wrap{flex-direction:column}.pie-wrap svg{flex:1 1 auto;max-width:100%}}
+@media(max-width:820px){
+  .sidebar{width:64px}.sb-brand .bx,.sb-nav .grp span.gt,.sb-nav a .t,.sb-foot div{display:none}
+  .sb-nav a{padding:8px;justify-content:center}.main{margin-left:64px;padding:0}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.content{padding:16px}
+  .kpis.c4{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* ---------- 门店关系维护 ---------- */
+.sr-tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.sr-tab{border:0;background:none;font:inherit;font-size:13px;color:var(--ink2);cursor:pointer;
+  padding:8px 14px;border-bottom:2px solid transparent}
+.sr-tab.on{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+.sr-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.sr-bar .grow{flex:1}
+.sr-bar input[type=search]{height:32px;border:1px solid var(--line);border-radius:6px;padding:0 10px;
+  font:inherit;font-size:13px;min-width:220px}
+.sr-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.sr-chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:12px;
+  color:var(--ink2);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.sr-chip b{font-size:13px;color:var(--ink)}
+.sr-chip.on{border-color:#1F6FEB;background:#EAF2FF;color:#1F6FEB}
+.sr-chip.on b{color:#1F6FEB}
+.sr-wrap{overflow:auto;border:1px solid var(--line);border-radius:8px;max-height:62vh}
+.sr-wrap table{border-collapse:separate;border-spacing:0;min-width:100%;font-size:12px;white-space:nowrap}
+.sr-wrap th{position:sticky;top:0;z-index:2;background:#F7F9FC;border-bottom:1px solid var(--line);
+  padding:9px 10px;text-align:left;font-weight:600;color:var(--ink)}
+.sr-wrap td{padding:8px 10px;border-bottom:1px solid var(--line);color:var(--ink2)}
+.sr-wrap tr:hover td{background:#FAFBFF}
+.sr-wrap td.ops{position:sticky;right:0;background:#fff;box-shadow:-6px 0 8px -8px rgba(0,0,0,.25)}
+.sr-wrap tr:hover td.ops{background:#FAFBFF}
+.sr-empty{padding:28px;text-align:center;color:var(--ink3);font-size:13px}
+.sr-mask{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;
+  justify-content:center;z-index:90}
+.sr-modal{background:#fff;border-radius:12px;width:min(880px,94vw);max-height:88vh;display:flex;
+  flex-direction:column;box-shadow:0 18px 50px rgba(15,23,42,.25)}
+.sr-modal header{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center}
+.sr-modal header h3{font-size:15px;margin:0;flex:1}
+.sr-modal .body{padding:16px 20px;overflow:auto}
+.sr-modal footer{padding:12px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px}
+.sr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px}
+.sr-f{display:flex;flex-direction:column;gap:4px}
+.sr-f label{font-size:12px;color:var(--ink2)}
+.sr-f input,.sr-f select{height:32px;border:1px solid var(--line);border-radius:6px;padding:0 8px;
+  font:inherit;font-size:13px;background:#fff;min-width:0}
+.sr-cols{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 12px}.sr-cols label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2)}
+.sr-schema{width:100%;border-collapse:collapse;font-size:12px}
+.sr-schema th,.sr-schema td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left}
+.sr-schema input[type=text],.sr-schema select{height:28px;border:1px solid var(--line);border-radius:5px;
+  padding:0 7px;font:inherit;font-size:12px;background:#fff;max-width:100%}
+.sr-schema td.order{white-space:nowrap;width:116px}.sr-schema td.order .btn{height:25px;padding:0 7px;margin-right:3px;font-size:11px}
+.sr-schema tr.deleted td:not(:last-child){opacity:.45;text-decoration:line-through}
+.sr-schema tr.type-error td{background:#FFF1F0}
+.sr-schema-check{display:none;margin-top:10px;border:1px solid var(--line);border-radius:6px;padding:9px 11px;font-size:12px;line-height:1.7}
+.sr-schema-check.ok{display:block;background:#E8F6EF;color:var(--up);border-color:#BFE5D0}
+.sr-schema-check.bad{display:block;background:#FFF1F0;color:var(--down);border-color:#F0C4C0}
+.sr-schema-check ul{margin:4px 0 0 18px}.sr-schema-check .sub{display:block;color:var(--ink2)}
+.sr-help{font-size:12px;color:var(--ink3);margin:6px 0 0}
+.sr-grid2{grid-template-columns:repeat(2,1fr)}
+.sr-modal footer [data-srcfg]{margin-right:auto}
+.sr-tagbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+.sr-tagbar .grow{flex:1}
+.sr-tagbar .sr-chip{padding:3px 10px}
+.sr-radio{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--ink2)}
+.sr-cfg-body{min-height:160px;width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;
+  font:inherit;font-size:13px;line-height:1.7;resize:vertical}
+@media (max-width:900px){.sr-grid{grid-template-columns:1fr 1fr}.sr-cols{grid-template-columns:1fr 1fr}}
+/* ---------- 口径说明 ---------- */
+.cal-meta{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px;color:var(--ink2);margin-top:8px}
+.cal-tag{display:inline-flex;align-items:center;border-radius:4px;padding:2px 7px;font-size:11px;font-weight:600;white-space:nowrap;background:#EEF2F7;color:var(--ink2)}
+.cal-tag.ok{background:#E8F6EF;color:var(--up)}.cal-tag.warn{background:#FFF4DB;color:#9A6500}
+.cal-tag.bad{background:#FDECEA;color:var(--down)}.cal-tag.off{background:#EEF2F7;color:var(--ink3)}
+.cal-table{min-width:920px}.cal-table th:first-child{min-width:150px}.cal-table td{vertical-align:top;line-height:1.65}
+.cal-table td.formula{min-width:280px}.cal-group{margin-top:18px}.cal-group:first-child{margin-top:0}
+.cal-group h3{font-size:14px;font-weight:600;margin-bottom:8px}.cal-note{font-size:12px;color:var(--ink2);margin-top:10px}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sb-brand">
+    <div class="logo">外</div>
+    <div class="bx">
+      <select class="bsw" id="brandSwitch" aria-label="品牌"></select>
+      <span>外卖运营看板 · 三平台</span>
+    </div>
+  </div>
+  <nav class="sb-nav" id="nav"></nav>
+  <div class="sb-foot">
+    <div class="av">沈</div>
+    <div><b>沈健</b><span>个人中心</span></div>
+  </div>
+</aside>
+
+<div class="main">
+  <div class="content">
+    <div class="ph"><h1 id="pageTitle"></h1><p id="pageSub"></p><div id="pageFilters"></div></div>
+    <div id="view"></div>
+    <footer id="foot"></footer>
+    <div id="dataMgr"></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script>
+<script>
+"use strict";
+/* ============================================================
+ * 1. 基础工具
+ * ============================================================ */
+const BASE_DATA = window.DASHBOARD || {};
+const BASE_RANGE = { start: (BASE_DATA.range || {}).start || '', end: (BASE_DATA.range || {}).end || '' };
+let D = BASE_DATA;
+const PLATS = BASE_DATA.platforms || [];
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const nfInt = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 });
+const nf2 = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const nf1 = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+function fmt(v, kind) {
+  if (v == null || v === '') return '—';
+  if (typeof v !== 'number') {
+    const n = Number(v);
+    if (Number.isNaN(n)) return String(v);
+    v = n;
+  }
+  if (Number.isNaN(v)) return '—';
+  if (kind === 'money') return '¥' + nf2.format(v);
+  if (kind === 'pct') return nf1.format(v * 100) + '%';
+  if (kind === 'pp') return nf1.format(v) + 'pp';
+  if (kind === 'num1') return nf1.format(v);
+  return nfInt.format(Math.round(v));
+}
+
+/* KPI 卡片用紧凑金额：≥10 万取整，其余保留 1 位小数（与 BI 一致） */
+function fmtKpi(v, kind) {
+  if (v == null || typeof v !== 'number' || Number.isNaN(v)) return '—';
+  if (kind === 'money') return '¥' + (Math.abs(v) >= 100000 ? nfInt.format(Math.round(v)) : nf1.format(v));
+  return fmt(v, kind);
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 2200);
+}
+
+/* ============================================================
+ * 2. 指标字典（KPI 与跨平台对比表共用）
+ * ============================================================ */
+const METRICS = {
+  gmv:            { t: '订单收入',        fmt: 'money' },
+  orders:         { t: '有效订单',        fmt: 'int'   },
+  aov:            { t: '客单价',          fmt: 'money' },
+  /* 经营概览：与 BI 对齐的 10 个核心指标（缺数据的指标显示「—」） */
+  revenue:        { t: '外卖收入',        fmt: 'money', key: 'gmv' },
+  gmvExcl:        { t: '外卖GMV（剔）',   fmt: 'money', key: 'gross' },
+  validOrders:    { t: '外卖有效订单量',  fmt: 'int',   key: 'orders', unit: '单' },
+  revenueAov:     { t: '实收客单价',      fmt: 'money', key: 'aov' },
+  paid:           { t: '外卖实付',        fmt: 'money' },
+  paidAov:        { t: '实付客单价',      fmt: 'money' },
+  realRate:       { t: '外卖实收率（剔）', fmt: 'pct'  },
+  share:          { t: '外卖占比',        fmt: 'pct'   },
+  storeDaily:     { t: '单店日均收入',    fmt: 'money' },
+  allChannel:     { t: '全渠道总收入',    fmt: 'money' },
+  stores:         { t: '门店数',          fmt: 'int'   },
+  activeStores:   { t: '出单门店',        fmt: 'int'   },
+  mappedStores:   { t: '已统一门店',      fmt: 'int'   },
+  unmatchedStores:{ t: '待匹配门店',      fmt: 'int'   },
+  exposure:       { t: '曝光人数',        fmt: 'int'   },
+  visits:         { t: '入店人数',        fmt: 'int'   },
+  buyers:         { t: '下单人数',        fmt: 'int'   },
+  visitRate:      { t: '入店转化率',      fmt: 'pct'   },
+  orderRate:      { t: '下单转化率',      fmt: 'pct'   },
+  totalRate:      { t: '总转化率',        fmt: 'pct'   },
+  /* 新客 / 老客（合并进核心指标，名称自带新老客前缀） */
+  exposureNew:    { t: '新客曝光人数',    fmt: 'int'   },
+  visitsNew:      { t: '新客入店人数',    fmt: 'int'   },
+  buyersNew:      { t: '新客下单人数',    fmt: 'int'   },
+  visitRateNew:   { t: '新客入店转化率',  fmt: 'pct'   },
+  orderRateNew:   { t: '新客下单转化率',  fmt: 'pct'   },
+  exposureOld:    { t: '老客曝光人数',    fmt: 'int'   },
+  visitsOld:      { t: '老客入店人数',    fmt: 'int'   },
+  buyersOld:      { t: '老客下单人数',    fmt: 'int'   },
+  visitRateOld:   { t: '老客入店转化率',  fmt: 'pct'   },
+  orderRateOld:   { t: '老客下单转化率',  fmt: 'pct'   },
+  subsidy:        { t: '活动补贴',        fmt: 'money' },
+  subsidyRate:    { t: '补贴率',          fmt: 'pct'   },
+  adSpend:        { t: '推广花费',        fmt: 'money' },
+  adGmv:          { t: '推广营业额',      fmt: 'money' },
+  adOrders:       { t: '推广订单数',      fmt: 'int'   },
+  roi:            { t: 'ROI',             fmt: 'num1'  },
+  adDailyStore:   { t: '日店均推广费',    fmt: 'money' },
+  adCostRate:     { t: '推广成本率',      fmt: 'pct'   },
+  adExpo:         { t: '推广曝光提升数',  fmt: 'int'   },
+  adExpoShare:    { t: '推广曝光占比',    fmt: 'pct'   },
+  adStores:       { t: '推广门店数',      fmt: 'int'   },
+  adStoreShare:   { t: '推广门店占比',    fmt: 'pct'   },
+  cpm:            { t: '千次曝光成本',    fmt: 'money' },
+  adCostOrder:    { t: '成本单',          fmt: 'money' },
+  ctr:            { t: '点击率',          fmt: 'pct'   },
+  cancel:         { t: '取消单',          fmt: 'int'   },
+  cancelRate:     { t: '取消率',          fmt: 'pct'   },
+  refund:         { t: '退款单',          fmt: 'int'   },
+  refundRate:     { t: '退款率',          fmt: 'pct'   },
+  timeout:        { t: '超时单',          fmt: 'int'   },
+  reviews:        { t: '评价数',          fmt: 'int'   },
+  badReviews:     { t: '差评数',          fmt: 'int'   },
+  badRate:        { t: '差评率',          fmt: 'pct'   },
+  goodRate:       { t: '好评率',          fmt: 'pct'   },
+  rating:         { t: '平均评分',        fmt: 'num1'  },
+  replyRate:      { t: '回复率',          fmt: 'pct'   },
+  appeal:         { t: '申诉数',          fmt: 'int'   },
+  productSales:   { t: '商品销量',        fmt: 'int'   },
+  productGmv:     { t: '商品销售额',      fmt: 'money' },
+  unitPrice:      { t: '件单价',          fmt: 'money' },
+  skuActive:      { t: '动销商品数',      fmt: 'int'   },
+  cost:           { t: '商品成本',        fmt: 'money' },
+  grossProfit:    { t: '毛利',            fmt: 'money' },
+  grossMargin:    { t: '毛利率',          fmt: 'pct'   },
+  newSku:         { t: '新品数',          fmt: 'int'   },
+  newSkuSales:    { t: '新品销量',        fmt: 'int'   },
+  mktSpend:       { t: '营销支出',        fmt: 'money' },
+  mktOrders:      { t: '活动订单',        fmt: 'int'   },
+  realtimeOrders: { t: '实时订单',        fmt: 'int'   },
+  realtimeGmv:    { t: '实时实收',        fmt: 'money' },
+  onlineStores:   { t: '在线门店',        fmt: 'int'   },
+  avgCook:        { t: '平均出餐时长',    fmt: 'num1'  }
+};
+
+/* ============================================================
+ * 3. 导航模型
+ * ============================================================ */
+const NAV = [
+  { kind: 'leaf', id: 'opdesk', t: '运营工作台' },
+  { kind: 'group', g: '信息维护', items: [
+    { id: 'storeRel', t: '门店关系维护' },
+    { id: 'prodInfo', t: '产品信息维护' },
+    { id: 'caliber', t: '口径说明' } ] },
+  { kind: 'sect', t: '仪表盘' },
+  { kind: 'group', g: '经营流量中心', items: [
+    { id: 'realtime', t: '实时数据' },
+    { id: 'overview', t: '经营概览' },
+    { id: 'traffic', t: '流量转化概览' },
+    { id: 'ads', t: '推广分析' },
+    { id: 'newstore', t: '新店目标追踪' } ] },
+  { kind: 'group', g: '顾客&订单中心', items: [
+    { id: 'ordstruct', t: '订单结构分析' },
+    { id: 'ordabn', t: '异常订单分析' },
+    { id: 'fundamental', t: '基本面分析' },
+    { id: 'customers', t: '评价分析' } ] },
+  { kind: 'group', g: '商品中心', items: [
+    { id: 'products', t: '商品销售概览' },
+    { id: 'prodmargin', t: '商品毛利测算' },
+    { id: 'newprod', t: '新品复盘分析' } ] },
+  { kind: 'group', g: '营销中心', items: [
+    { id: 'marketing', t: '营销支出分析' },
+    { id: 'mktfield', t: '营销场域分析' },
+    { id: 'mktledger', t: '营销台帐记录' },
+    { id: 'mktreview', t: '活动效果复盘' } ] },
+  { kind: 'group', g: '下载中心', items: [
+    { id: 'downloads', t: '数据下载' },
+    { id: 'expstore', t: '门店报告导出' },
+    { id: 'expbrand', t: '品牌报告导出' } ] },
+  { kind: 'group', g: '智能工作台', items: [
+    { id: 'aistore', t: '智能巡店' },
+    { id: 'aiquery', t: '取数工作台' } ] }
+];
+const ITEMS = NAV.flatMap(e => e.kind === 'group' ? e.items : e.kind === 'leaf' ? [e] : []);
+const TITLES = Object.fromEntries(ITEMS.map(i => [i.id, i.t]));
+const GROUP_OF = {};
+NAV.forEach(e => {
+  if (e.kind === 'group') e.items.forEach(i => GROUP_OF[i.id] = e.g);
+  if (e.kind === 'leaf') GROUP_OF[e.id] = e.t;
+});
+
+/* ============================================================
+ * 4. 页面配置（框架层：只要补数据，不用改渲染）
+ * ============================================================ */
+const PAGES = {
+  opdesk: {
+    sub: '今日待办与近 7 日走势',
+    kpis: ['realtimeOrders', 'realtimeGmv', 'cancelRate', 'badReviews', 'onlineStores'],
+    charts: [{ id: 'opdeskTrend', t: '近 7 日订单收入趋势', h: 240, kind: 'bar' }],
+    tables: [{ id: 'todo', t: '今日待办', cols: [
+      { t: '事项', k: 'item' }, { t: '门店', k: 'store' },
+      { t: '优先级', k: 'level' }, { t: '截止时间', k: 'due' }] }]
+  },
+  storeRel: {
+    sub: '门店信息表与门店活动配置表，直连 data/unified.db',
+    custom: () => `<section class="card" id="srCard"><div class="hint">加载中…</div></section>`
+  },
+  prodInfo: {
+    sub: '产品信息表与商品映射表，直连 data/unified.db',
+    custom: () => `<section class="card" id="prCard"><div class="hint">加载中…</div></section>`
+  },
+  caliber: {
+    sub: '指标定义、计算逻辑、缺失项与当前口径风险',
+    custom: () => caliberPage()
+  },
+  realtime: {
+    sub: '当日分时数据，对比前日',
+    kpis: ['realtimeOrders', 'realtimeGmv', 'onlineStores', 'avgCook'],
+    charts: [{ id: 'realtimeHour', t: '分时订单与实收', h: 260, kind: 'line' }]
+  },
+  overview: {
+    sub: '核心指标、平台对比与门店风云榜',
+    compare: true,
+    kpis: ['revenue', 'gmvExcl', 'validOrders', 'revenueAov', 'paid',
+           'paidAov', 'realRate', 'share', 'storeDaily', 'allChannel'],
+    kpisNote: '口径：外卖收入=平台订单收入；外卖实付=顾客实付；外卖GMV=优惠前总额/营业额；'
+      + '外卖实收率=外卖收入÷外卖GMV；单店日均收入=外卖收入÷出单门店数÷天数。'
+      + '外卖占比、全渠道总收入需企迈全渠道数据，环比需上月数据，未采集时显示「—」。',
+    charts: [
+      { id: 'gmvTrend', t: '外卖实收 & 外卖占比趋势', h: 250, kind: 'bar', legend: ['外卖实收', '外卖占比'] },
+      { id: 'storeAvgTrend', t: '日店均实收 & 实收率趋势', h: 250, kind: 'line', legend: ['日店均实收', '实收率'] },
+      { id: 'province', t: '各省份日店均实收环比 & 门店数量', h: 250, kind: 'bar', legend: ['日店均实收', '门店数'] }
+    ],
+    tables: [{ id: 'rank', t: '门店风云榜', unit: '家', cols: [
+      { t: '排名', k: 'rank' }, { t: '统一编码', k: 'code' }, { t: '门店', k: 'store' },
+      { t: '平台', k: 'platforms' }, { t: '匹配状态', k: 'matchStatus' }, { t: '城市', k: 'city' },
+      { t: '订单收入', k: 'gmv', fmt: 'money' }, { t: '有效订单', k: 'orders', fmt: 'int' },
+      { t: '客单价', k: 'aov', fmt: 'money' }, { t: '店铺评分', k: 'rating', fmt: 'num1' }] }]
+  },
+  traffic: {
+    sub: '曝光 → 入店 → 下单转化链路',
+    kpis: ['exposure', 'visits', 'buyers', 'visitRate', 'orderRate',
+           'exposureNew', 'visitsNew', 'buyersNew', 'visitRateNew', 'orderRateNew',
+           'exposureOld', 'visitsOld', 'buyersOld', 'visitRateOld', 'orderRateOld'],
+    kpisNote: '新老客口径：美团门店报表「曝光新客 / 入店新客 / 下单新客」，饿了么「新客曝光 / 进店 / 下单人数」；'
+      + '京东秒送门店报表无新老客维度，故新老客合计不含京东。转化率按合计人数重算。',
+    charts: [
+      { id: 'trafficTrend', t: '曝光量 & 转化率趋势', h: 250, kind: 'bar', legend: ['曝光人数', '入店转化率'] },
+      { id: 'visitDist', t: '入店转化率分布', h: 220, kind: 'bar' },
+      { id: 'orderDist', t: '下单转化率分布', h: 220, kind: 'bar' },
+      { id: 'scatter', t: '门店四象限（曝光量 × 总转化率）', h: 260, kind: 'scatter' }
+    ],
+    tables: [{ id: 'trafficStore', t: '门店流量明细', unit: '家', cols: [
+      { t: '统一编码', k: 'code' }, { t: '门店', k: 'store' }, { t: '平台', k: 'platforms' },
+      { t: '曝光人数', k: 'exposure', fmt: 'int' },
+      { t: '入店人数', k: 'visits', fmt: 'int' }, { t: '下单人数', k: 'buyers', fmt: 'int' },
+      { t: '入店转化率', k: 'visitRate', fmt: 'pct' }, { t: '下单转化率', k: 'orderRate', fmt: 'pct' }] }]
+  },
+  ads: {
+    sub: '推广花费、产出与投放结构',
+    kpiCols: 4,
+    kpis: ['adSpend', 'adGmv', 'roi', 'adOrders',
+           'adDailyStore', 'adCostRate', 'adExpo', 'adExpoShare',
+           'adStores', 'adStoreShare', 'cpm', 'adCostOrder'],
+    kpisNote: '口径：推广营业额=推广报表「整体订单交易额」；推广成本率=推广花费÷外卖收入；'
+      + '推广曝光占比=推广曝光÷总曝光人数；推广门店占比=推广门店数÷出单门店数；'
+      + '日店均推广费=推广花费÷推广门店数÷天数；成本单=推广花费÷推广订单数。',
+    charts: [
+      { id: 'adTrend', t: '推广花费 & 推广实收趋势', h: 250, kind: 'bar', legend: ['花费', '实收'] },
+      { id: 'adStruct', t: '投放类型结构', h: 220, kind: 'bar' }
+    ],
+    tables: [{ id: 'adPlan', t: '计划明细', unit: '个', cols: [
+      { t: '统一编码', k: 'code' }, { t: '计划名称', k: 'plan' }, { t: '投放类型', k: 'type' },
+      { t: '花费', k: 'spend', fmt: 'money' }, { t: '曝光', k: 'expo', fmt: 'int' },
+      { t: '点击率', k: 'ctr', fmt: 'pct' }, { t: '推广订单', k: 'orders', fmt: 'int' },
+      { t: 'ROI', k: 'roi', fmt: 'num1' }] }]
+  },
+  newstore: {
+    sub: '新店爬坡目标与达成情况',
+    kpis: ['stores', 'activeStores', 'gmv', 'aov'],
+    tables: [{ id: 'newstore', t: '新店目标进度', unit: '家', cols: [
+      { t: '门店', k: 'store' }, { t: '开业日期', k: 'openDate' },
+      { t: '目标实收', k: 'target', fmt: 'money' }, { t: '实际实收', k: 'gmv', fmt: 'money' },
+      { t: '达成率', k: 'rate', fmt: 'pct' }] }]
+  },
+  ordstruct: {
+    sub: '订单时段、金额、杯数与星期分布',
+    kpis: ['orders', 'gmv', 'aov', 'productSales'],
+    panels: [
+      { t: '订单时间段', chart: { id: 'ordPeriod', h: 220, kind: 'hbar' },
+        table: { id: 'ordPeriod', cols: [
+          { t: '时间段', k: 'period' }, { t: '时间区间', k: 'range' },
+          { t: '订单数', k: 'orders', fmt: 'int' }, { t: '占比', k: 'share', fmt: 'pct' }] } },
+      { t: '星期分布', chart: { id: 'ordWeek', h: 220, kind: 'hbar' },
+        table: { id: 'ordWeek', cols: [
+          { t: '星期', k: 'week' }, { t: '订单数', k: 'orders', fmt: 'int' },
+          { t: '占比', k: 'share', fmt: 'pct' }] } },
+      { t: '订单金额分布', layout: 'stack', pageSize: 10,
+        chart: { id: 'ordAmount', h: 240, kind: 'bar' },
+        table: { id: 'ordAmount', cols: [
+          { t: '金额区间', k: 'bucket' }, { t: '订单数', k: 'orders', fmt: 'int' },
+          { t: '占比', k: 'share', fmt: 'pct' }] } },
+      { t: '订单杯数分布', layout: 'stack', pageSize: 10,
+        chart: { id: 'ordCup', h: 220, kind: 'bar' },
+        table: { id: 'ordCup', cols: [
+          { t: '杯数', k: 'cup' }, { t: '订单数', k: 'orders', fmt: 'int' },
+          { t: '占比', k: 'share', fmt: 'pct' }] } }
+    ],
+    kpisNote: '时间段按订单下单时间划分；金额区间为顾客实付（元）；杯数按订单商品件数统计'
+      + '（美团解析商品信息里的「数量N」，饿了么取「商品数」）。'
+  },
+  ordabn: {
+    sub: '取消、退款与配送异常',
+    kpis: ['cancel', 'cancelRate', 'refund', 'refundRate', 'timeout', 'orders'],
+    charts: [{ id: 'abnTrend', t: '异常订单趋势', h: 240, kind: 'line', legend: ['取消单', '退款单'] }],
+    tables: [{ id: 'abnOrders', t: '异常订单明细', unit: '单', cols: [
+      { t: '日期', k: 'date' }, { t: '订单编号', k: 'orderId' },
+      { t: '统一编码', k: 'code' }, { t: '门店', k: 'store' }, { t: '异常类型', k: 'type' }, { t: '是否商责', k: 'liable' }, { t: '金额', k: 'amount', fmt: 'money' }] }]
+  },
+  fundamental: {
+    sub: '店铺分与商家评分',
+    custom: basisTabs
+  },
+  customers: {
+    sub: '评价分析与评价明细',
+    custom: customersTabs
+  },
+  products: {
+    sub: '商品销售、栏目分析与明细',
+    custom: salesOverview
+  },
+  prodmargin: {
+    sub: '销售额 − 商品成本 = 毛利（依赖成本表）',
+    kpis: ['productGmv', 'cost', 'grossProfit', 'grossMargin'],
+    charts: [{ id: 'marginTop', t: '毛利 TOP 商品', h: 250, kind: 'bar' }],
+    tables: [{ id: 'prodMargin', t: '毛利明细', unit: '个', cols: [
+      { t: '商品名称', k: 'name' }, { t: '销量', k: 'sales', fmt: 'int' },
+      { t: '销售额', k: 'gmv', fmt: 'money' }, { t: '成本', k: 'cost', fmt: 'money' },
+      { t: '毛利', k: 'profit', fmt: 'money' }, { t: '毛利率', k: 'margin', fmt: 'pct' }] }]
+  },
+  newprod: {
+    sub: '新品上市后的动销与复购',
+    kpis: ['newSku', 'newSkuSales', 'productGmv', 'skuActive'],
+    tables: [{ id: 'newprod', t: '新品列表', unit: '个', cols: [
+      { t: '商品名称', k: 'name' }, { t: '上市日期', k: 'launch' },
+      { t: '销量', k: 'sales', fmt: 'int' }, { t: '销售额', k: 'gmv', fmt: 'money' },
+      { t: '动销门店数', k: 'stores', fmt: 'int' }] }]
+  },
+  marketing: {
+    sub: '活动支出、补贴与商家承担',
+    kpis: ['mktSpend', 'subsidy', 'subsidyRate', 'mktOrders', 'gmv'],
+    charts: [
+      { id: 'mktTrend', t: '营销支出趋势', h: 240, kind: 'bar' },
+      { id: 'mktType', t: '活动类型结构', h: 240, kind: 'bar' }
+    ],
+    tables: [{ id: 'mktAct', t: '活动明细', unit: '个', cols: [
+      { t: '活动名称', k: 'name' }, { t: '活动类型', k: 'type' },
+      { t: '支出', k: 'spend', fmt: 'money' }, { t: '活动订单', k: 'orders', fmt: 'int' },
+      { t: '带动实收', k: 'gmv', fmt: 'money' }] }]
+  },
+  mktfield: {
+    sub: '神抢手 / 神券 / 运营画布 / 拼好饭',
+    kpis: ['mktSpend', 'mktOrders', 'gmv', 'subsidyRate'],
+    charts: [{ id: 'fieldShare', t: '各场域支出占比', h: 240, kind: 'bar' }],
+    tables: [{ id: 'mktField', t: '场域明细', unit: '项', cols: [
+      { t: '场域', k: 'field' }, { t: '支出', k: 'spend', fmt: 'money' },
+      { t: '订单', k: 'orders', fmt: 'int' }, { t: '实收', k: 'gmv', fmt: 'money' }] }]
+  },
+  mktledger: {
+    sub: '活动台账：日期、场域、支出与产出',
+    tables: [{ id: 'ledger', t: '营销台帐', unit: '条', cols: [
+      { t: '日期', k: 'date' }, { t: '活动', k: 'act' }, { t: '场域', k: 'field' },
+      { t: '支出', k: 'spend', fmt: 'money' }, { t: '订单', k: 'orders', fmt: 'int' },
+      { t: '实收', k: 'gmv', fmt: 'money' }] }]
+  },
+  mktreview: {
+    sub: '活动增量与投入产出复盘',
+    kpis: ['mktSpend', 'mktOrders', 'gmv', 'roi'],
+    charts: [{ id: 'mktReview', t: '活动前后对比', h: 240, kind: 'bar' }],
+    tables: [{ id: 'mktReviewTable', t: '活动复盘', unit: '个', cols: [
+      { t: '活动', k: 'name' }, { t: '支出', k: 'spend', fmt: 'money' },
+      { t: '增量实收', k: 'incGmv', fmt: 'money' }, { t: '增量 ROI', k: 'roi', fmt: 'num1' }] }]
+  },
+  downloads: {
+    sub: '按平台、报表类型与日期生成导出任务',
+    custom: () => `
+      <section class="card">
+        <div class="sh"><h2>新建导出任务</h2><p>与 exporter/export.py 对接，账号登录态由本机保存</p></div>
+        <div class="form">
+          <label>平台<select id="dlPlat">
+            ${PLATS.map(p => `<option value="${p.key}">${p.name}</option>`).join('')}
+          </select></label>
+          <label>报表类型<select id="dlReport">
+            <option value="orders">订单明细</option>
+            <option value="business">营业数据汇总</option>
+            <option value="goods">商品数据</option>
+            <option value="review_traffic">评价/流量数据</option>
+          </select></label>
+          <label>起始日期<input type="date" id="dlStart"></label>
+          <label>结束日期<input type="date" id="dlEnd"></label>
+          <button class="btn primary" data-act="export">生成导出任务</button>
+        </div>
+        <div class="hint">框架版仅校验参数并回显，实际导出由 exporter 执行；生成结果回写下方任务列表。</div>
+      </section>`,
+    tables: [{ id: 'downloadTasks', t: '导出任务', unit: '个', cols: [
+      { t: '创建时间', k: 'createdAt' }, { t: '平台', k: 'platform' }, { t: '报表', k: 'report' },
+      { t: '日期范围', k: 'range' }, { t: '状态', k: 'status' }, { t: '文件', k: 'file' }] }]
+  },
+  expstore: {
+    sub: '门店维度报告批量导出',
+    custom: () => exportShell('门店报告导出', '按门店维度导出营业汇总、订单、商品与评价报告'),
+    tables: [{ id: 'expStoreTasks', t: '导出记录', unit: '个', cols: [
+      { t: '创建时间', k: 'createdAt' }, { t: '平台', k: 'platform' },
+      { t: '门店', k: 'store' }, { t: '报表', k: 'report' }, { t: '状态', k: 'status' }] }]
+  },
+  expbrand: {
+    sub: '品牌维度报告批量导出',
+    custom: () => exportShell('品牌报告导出', '全部门店汇总导出，用于月度复盘'),
+    tables: [{ id: 'expBrandTasks', t: '导出记录', unit: '个', cols: [
+      { t: '创建时间', k: 'createdAt' }, { t: '平台', k: 'platform' },
+      { t: '报表', k: 'report' }, { t: '日期范围', k: 'range' }, { t: '状态', k: 'status' }] }]
+  },
+  aistore: {
+    sub: '门店巡检建议（待接入规则引擎）',
+    custom: () => `<section class="card">
+      <div class="sh"><h2>智能巡店</h2><p>按异常指标生成待办，规则与阈值可在配置中维护</p></div>
+      <div class="chart-ph" style="--h:300px"><b>规则引擎未接入</b><span>接入后在此展示巡检任务与门店问题清单</span></div>
+    </section>`
+  },
+  aiquery: {
+    sub: '商家账号授权与采集方式配置 · 采集器在本机运行',
+    custom: collectPage
+  }
+};
+
+function exportShell(title, desc) {
+  return `<section class="card">
+    <div class="sh"><h2>${title}</h2><p>${desc}</p>
+      <div class="acts"><button class="btn primary" data-act="stub" data-msg="${title}待接入导出链路">批量导出</button></div></div>
+    <div class="form">
+      <label>平台<select>${PLATS.map(p => `<option>${p.name}</option>`).join('')}</select></label>
+      <label>报表类型<select><option>营业数据汇总</option><option>订单明细</option><option>商品数据</option><option>评价/流量数据</option></select></label>
+      <label>起始日期<input type="date"></label>
+      <label>结束日期<input type="date"></label>
+      <label>格式<select><option>CSV</option><option>XLSX</option></select></label>
+    </div>
+    <div class="hint">框架占位：任务提交后进入下方记录表。</div>
+  </section>`;
+}
+
+/* ============================================================
+ * 4.5 口径说明（随 data.js 展示当前实际汇总逻辑）
+ * ============================================================ */
+const CALIBER_GROUPS = [
+  { t: '经营与流量指标', rows: [
+    ['gmv', '门店日报：美团订单收入、饿了么收入、京东收入', 'Σ 门店日订单收入；合计为各平台相加', '注意'],
+    ['orders', '门店日报：有效订单 / 有效订单数', 'Σ 有效订单；订单明细不重复累加营业额'],
+    ['aov', '订单收入、有效订单', '订单收入 ÷ 有效订单'],
+    ['stores', '门店日报、门店信息维护表', '统一编码去重；未匹配门店按平台 + 平台门店 ID 独立计数'],
+    ['activeStores', '门店日报有效订单', '有效订单 > 0 的统一编码数量'],
+    ['mappedStores', '下载记录与 M/E/J 门店 ID 映射', '本期下载数据中成功匹配的统一编码数量'],
+    ['unmatchedStores', '未匹配的下载记录', '平台 × 平台门店 ID 去重数量，不等于实际线下门店数'],
+    ['exposure', '门店日报曝光人数', 'Σ 曝光人数'],
+    ['visits', '门店日报入店人数 / 进店人数', 'Σ 入店人数'],
+    ['buyers', '门店日报下单人数；京东无此字段', 'Σ 下单人数；京东目前按入店人数 × 下单转化率估算', '需修正'],
+    ['visitRate', '曝光人数、入店人数', '入店人数 ÷ 曝光人数；合计按汇总后的分子分母重算'],
+    ['orderRate', '入店人数、下单人数', '下单人数 ÷ 入店人数；京东受下单人数估算影响', '注意'],
+    ['totalRate', '曝光人数、下单人数', '下单人数 ÷ 曝光人数；京东受下单人数估算影响', '注意'],
+    ['subsidy', '门店日报活动补贴', 'Σ 活动补贴；不等同于商家实际营销支出', '注意'],
+    ['subsidyRate', '活动补贴、订单收入', '活动补贴 ÷ 订单收入；平台补贴口径不同，不宜直接视作成本率', '注意']
+  ]},
+  { t: '推广指标', rows: [
+    ['adSpend', '推广消费实付；每平台每日按报表优先级选取', 'Σ 所选报表推广消费实付；当前美团优先品牌数据-标准推广', '注意'],
+    ['adOrders', '整体订单数(单)', 'Σ 推广订单；标准推广的订单提升数尚未映射', '当前无数据'],
+    ['roi', '整体订单交易额、推广花费', '推广交易额 ÷ 推广花费；仅有行级 ROI 时按花费加权', '当前无数据'],
+    ['ctr', '访问提升数、曝光提升数', '访问提升数 ÷ 曝光提升数；受当前推广报表选取范围影响', '注意'],
+    ['cpm', '推广花费、曝光提升数', '推广花费 ÷ 曝光提升数 × 1000；受当前推广报表选取范围影响', '注意']
+  ]},
+  { t: '订单与评价指标', rows: [
+    ['cancel', '门店日报取消数、订单明细取消标记', '两类来源分别计数后取较大值，可能混合不同取消定义', '需修正'],
+    ['cancelRate', '取消单、有效订单', '取消单 ÷ 有效订单；未使用全部下单订单作分母', '需修正'],
+    ['refund', '日报商责退单数、订单明细全额/部分退款', '两类来源分别计数后取较大值，混合商责与全部退款', '需修正'],
+    ['refundRate', '退款单、有效订单', '退款单 ÷ 有效订单', '需修正'],
+    ['timeout', '日报出餐超时、订单明细配送延迟', '两类来源分别计数后取较大值，混合出餐与配送异常', '需修正'],
+    ['reviews', '评价明细按平台、时间、门店、订单/内容去重', '去重后的评价记录数；当前未按页面日期统一裁剪', '注意'],
+    ['badReviews', '评价评分或门店日报差评订单数', '有评价明细时统计评分 ≤ 2；否则使用日报差评订单数', '注意'],
+    ['goodRate', '有评分的评价明细', '评分 ≥ 4 的评价数 ÷ 有评分评价数；合计目前为平台比率简单平均', '需修正'],
+    ['rating', '门店日报评分优先，其次评价评分', '平台内简单平均；合计目前为平台平均分简单平均，未按评价量加权', '需修正'],
+    ['replyRate', '评价回复内容', '已回复评价数 ÷ 评价数；合计目前为平台回复率简单平均', '需修正'],
+    ['appeal', '评价申诉结果', '尚未接入', '未接入']
+  ]},
+  { t: '商品、利润与新品指标', rows: [
+    ['productSales', '商品报表商品销量', 'Σ 商品销量；使用平台原始商品名称'],
+    ['productGmv', '商品报表商品销售额', 'Σ 商品销售额；不等于门店订单收入'],
+    ['skuActive', '销量 > 0 的平台原始商品名称', '原始商品名称去重；尚未应用标准产品编号与商品映射表', '注意'],
+    ['cost', '产品成本', '产品信息表当前无成本字段，尚未接入', '未接入'],
+    ['grossProfit', '商品销售额、商品成本', '商品销售额 − 商品成本；待成本接入', '未接入'],
+    ['grossMargin', '毛利、商品销售额', '毛利 ÷ 商品销售额；待成本接入', '未接入'],
+    ['newSku', '产品信息表新品标签', '尚未按上线日期和新品标签接入', '未接入'],
+    ['newSkuSales', '新品销量、标准产品映射', '尚未接入', '未接入']
+  ]},
+  { t: '营销与实时指标', rows: [
+    ['mktSpend', '营销活动实际支出', '尚未接入；目前不能用活动补贴或推广花费替代', '未接入'],
+    ['mktOrders', '营销活动订单', '尚未接入', '未接入'],
+    ['realtimeOrders', '当日分时订单', '尚未接入实时数据', '未接入'],
+    ['realtimeGmv', '当日分时实收', '尚未接入实时数据', '未接入'],
+    ['onlineStores', '实时在线门店', '尚未接入实时门店状态', '未接入'],
+    ['avgCook', '饿了么订单出餐时长', '有效出餐时长的算术平均；当前无饿了么订单数据', '当前无数据']
+  ]}
+];
+
+function calTag(text) {
+  const cls = text === '已接入' ? 'ok' : text === '需修正' ? 'bad'
+    : text === '未接入' ? 'off' : 'warn';
+  return `<span class="cal-tag ${cls}">${esc(text)}</span>`;
+}
+
+function caliberPage() {
+  const k = D.kpis || {}, meta = D.meta || {}, mp = meta.mapping || {};
+  const range = D.range || {}, rec = meta.records || {};
+  const reviewRows = ((D.tables || {}).reviews || {}).rows || [];
+  const latestReview = reviewRows.length ? String(reviewRows[0].time || '').slice(0, 10) : '';
+  const topSku = ((D.series || {}).topSku || []).map(x => x.l);
+  const duplicateSku = topSku.length - new Set(topSku).size;
+  const issues = [
+    ['注意', '统一编码覆盖', `已匹配 ${fmt(mp.matchedUnifiedStores, 'int')} 家；待匹配 ${fmt(mp.unmatchedStores, 'int')} 个平台门店。`, '未匹配数据已保留，但跨平台合并覆盖率仍需通过门店信息维护表持续提升。'],
+    ['注意', '订单收入 GMV', '美团取订单收入、饿了么取收入、京东取收入。', '平台财务口径并非完全一致；跨平台合计是运营汇总，不应直接作为财务结算收入。'],
+    ['需修正', '京东下单人数与转化率', '京东无下单人数字段，目前使用入店人数 × 下单转化率估算。', '属于估算值，与“缺失指标不估算”的声明冲突；下单转化率也会还原为平台原比率。建议缺字段时留空。'],
+    ['注意', '活动补贴与补贴率', `当前合计补贴率为 ${fmt(k.subsidyRate, 'pct')}。活动补贴不等于商家实际承担成本。`, '平台补贴定义不同，补贴率可能显著偏高；需要拆分平台补贴、商家活动支出后再计算成本率。'],
+    ['需修正', '推广花费范围', '美团同日出多类报表时只选一种，当前优先 brand_std；brand_uni 未纳入报表识别。', '一站推广及其他推广类型可能漏计，推广花费、点击率、CPM 均不是全量推广口径。'],
+    ['需修正', '推广订单与 ROI', '标准推广使用订单提升数/订单交易额，但当前只读取整体订单数/整体订单交易额。', '当前推广订单与 ROI 为空；需要分别映射标准推广和一站推广的产出字段。'],
+    ['需修正', '取消、退款与超时', '门店日报与订单明细分别计数后取较大值；退款混合商责/全部，超时混合出餐/配送。', '指标定义不统一，取消率/退款率又以有效订单为分母；建议固定事件口径与分母。'],
+    ['需修正', '评分、好评率、回复率合计', '跨平台合计目前对各平台比率或平均分做简单平均。', '平台评价量差异会扭曲合计；应按评价数、好评数、回复数重新汇总计算。'],
+    ['需修正', '商品 TOP 与销售额占比', `当前图表按“统一编码 × 平台原始商品名”排序；TOP10 中有 ${duplicateSku} 个重复名称。`, '并非全品牌商品总榜，同一商品会重复出现；占比还只使用当前 TOP100 明细作为分母。'],
+    ['未接入', '标准产品与商品映射', '商品指标仍使用平台原始商品名，未读取 dim_product / fact_product_mapping。', '同物异名不能合并，新品、成本、毛利和新品复盘也无法形成统一口径。'],
+    ['需修正', '数据日期范围', latestReview && range.end && latestReview > range.end
+      ? `页面营业区间为 ${range.start} ~ ${range.end}，但评价已包含 ${latestReview}。`
+      : '营业、订单、商品、评价未统一按同一日期范围裁剪。', '推广已按营业日期裁剪，但订单、商品、评价没有统一裁剪；跨模块对比可能错位。'],
+    ['需修正', '多指标趋势图', '部分图表标题/图例包含两个指标，但数据层目前只提供一条数值序列。', '涉及外卖实收/占比、日店均/实收率、曝光/转化率、推广花费/推广实收、取消/退款等图。'],
+    ['未接入', '实时、新店、毛利与营销模块', '实时指标、新店目标、新品、成本毛利、营销支出与活动效果仍有空数据或占位。', '新店页当前指标卡使用全部门店汇总，并非新店子集；占位模块不应作为已产出指标解读。'],
+    ['注意', '完整性与省份分布', '缺记录天数只检查门店日报；省份依赖日报或门店维护表，未覆盖所有平台门店。', '订单/商品/评价缺日不会进入缺记录提示；省份日店均不代表全部平台全量门店。']
+  ];
+  const issueHtml = issues.map(r => `<tr><td>${calTag(r[0])}</td><td><b>${esc(r[1])}</b></td>
+    <td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('');
+  const matrix = [
+    ['品牌数据', 'brand_std：门店 × 日，标准推广', 'brand_uni：门店 × 日，一站推广', '仅 brand_std 优先参与；brand_uni 当前漏计'],
+    ['效果数据', 'effect_std：账户 × 日，标准推广', 'effect_uni：账户 × 日，一站推广', '存在 brand_std 时两类效果表均被跳过']
+  ].map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('');
+  const groupsHtml = CALIBER_GROUPS.map(g => {
+    const rows = g.rows.map(([key, source, formula, forced]) => {
+      const status = forced || (typeof k[key] === 'number' ? '已接入' : '未接入');
+      return `<tr><td><b>${esc((METRICS[key] || {}).t || key)}</b><br><span class="sub">${esc(key)}</span></td>
+        <td>${esc(source)}</td><td class="formula">${esc(formula)}</td><td>${calTag(status)}</td></tr>`;
+    }).join('');
+    return `<section class="card"><div class="sh"><h2>${esc(g.t)}</h2><p>当前值由 build_data.py 实际输出；状态反映本批次数据</p></div>
+      <div class="tw"><table class="cal-table"><thead><tr><th>指标</th><th>数据来源</th><th>计算逻辑</th><th>状态</th></tr></thead>
+      <tbody>${rows}</tbody></table></div></section>`;
+  }).join('');
+  const availability = (D.platforms || []).map(p => {
+    const m = (mp.byPlatform || {})[p.key] || {};
+    return `<tr><td>${esc(p.name)}</td><td>${fmt(m.matchedRecords, 'int')}</td><td>${fmt(m.unmatchedRecords, 'int')}</td>
+      <td>${fmt(m.matchedStores, 'int')}</td><td>${fmt(m.unmatchedStores, 'int')}</td><td>${fmt(m.matchRate, 'pct')}</td></tr>`;
+  }).join('');
+  return `<section class="card"><div class="sh"><h2>口径与缺失</h2><p>汇总当前所有已发现的问题；本次仅说明现状，不改动既有计算结果</p></div>
+    <div class="cal-meta"><span>数据区间：${esc(range.start || '—')} ~ ${esc(range.end || '—')}</span>
+      <span>生成时间：${esc(D.generatedAt || '—')}</span><span>读取文件：${fmt(meta.files, 'int')} 个</span>
+      <span>门店日 ${fmt(rec.storeDays, 'int')} · 订单 ${fmt(rec.orders, 'int')} · 商品 ${fmt(rec.goods, 'int')} · 评价 ${fmt(rec.reviews, 'int')}</span></div>
+    <div class="tw" style="margin-top:12px"><table class="cal-table"><thead><tr><th>级别</th><th>指标或口径</th><th>当前逻辑 / 问题</th><th>影响与建议</th></tr></thead>
+      <tbody>${issueHtml}</tbody></table></div></section>
+    <section class="card"><div class="sh"><h2>推广 2×2 结构</h2><p>品牌数据 / 效果数据 × 标准推广 / 一站推广</p></div>
+      <div class="tw"><table class="cal-table"><thead><tr><th>报表组</th><th>标准推广</th><th>一站推广</th><th>当前处理</th></tr></thead>
+      <tbody>${matrix}</tbody></table></div><div class="cal-note">推广花费每日单报表的优先级规则用于避免重复，但不同推广产品并非天然重复；需先确认平台报表包含关系，再决定合并或去重。</div></section>
+    ${groupsHtml}
+    <section class="card"><div class="sh"><h2>数据可用性</h2><p>匹配记录为最终去重后的各类型记录合计，不等同于原始文件行数</p></div>
+      <div class="tw"><table class="cal-table"><thead><tr><th>平台</th><th>已匹配记录</th><th>未匹配记录</th><th>已匹配平台门店</th><th>待匹配平台门店</th><th>记录匹配率</th></tr></thead>
+      <tbody>${availability}</tbody></table></div>
+      <div class="cal-note">无法读取或识别的文件：${fmt(((meta.skipped || []).length), 'int')} 个。饿了么当前无下载文件；后续数据重建后本页状态自动更新。</div></section>`;
+}
+
+/* ============================================================
+ * 5. 状态与路由
+ * ============================================================ */
+const HASH = location.hash.replace('#', '');
+const state = {
+  view: TITLES[HASH] ? HASH : 'overview',
+  metricTab: '常用指标',
+  showDelta: true,
+  open: new Set(['信息维护', '经营流量中心']),
+  filters: {}, pageData: {}, filterLoading: {}, filterRequest: {},
+  panelPage: {}, basisTab: 0, basisChip: {},
+  revTab: 0, revSub: 'all', revFilter: { star: 'all', reply: 'all', content: 'all', q: '' },
+  prodTrendSel: new Set(), prodCatOpen: new Set(),
+  prodTrendOpen: false, prodTrendInited: false
+};
+
+function go(v) {
+  if (!TITLES[v]) return;
+  state.view = v;
+  state.open.add(GROUP_OF[v]);
+  history.replaceState(null, '', '#' + v);
+  render();
+  window.scrollTo({ top: 0 });
+}
+
+/* 四个业务中心逐页保存筛选条件与筛选结果，互不影响。 */
+function pageUsesFilters(view = state.view) {
+  return ['经营流量中心', '顾客&订单中心', '商品中心', '营销中心'].includes(GROUP_OF[view]);
+}
+
+function defaultPageFilter() {
+  return { platform: [], store: [], start: BASE_RANGE.start, end: BASE_RANGE.end,
+    province: [], city: [], operator: [] };
+}
+
+function pageFilter(view = state.view) {
+  if (!state.filters[view]) state.filters[view] = defaultPageFilter();
+  return state.filters[view];
+}
+
+function allFilterOptions() {
+  return BASE_DATA.filterOptions || { stores: BASE_DATA.stores || [], provinces: [], cities: [], operators: [] };
+}
+
+function storeMatchesFilter(store, f) {
+  return (!f.platform.length || f.platform.some(p => (store.platforms || []).includes(p)))
+    && (!f.province.length || f.province.includes(store.province))
+    && (!f.city.length || f.city.includes(store.city))
+    && (!f.operator.length || f.operator.includes(store.operator));
+}
+
+const FILTER_ALL_LABELS = { platform: '全部平台', store: '全部门店', province: '全部省份', city: '全部城市', operator: '全部操盘手' };
+
+function storeOptionText(store) {
+  return (store.code ? store.code + ' · ' : '') + (store.name || store.id);
+}
+
+function filterSummary(key, values) {
+  if (!values.length) return FILTER_ALL_LABELS[key];
+  const labels = values.map(value => {
+    if (key === 'platform') return (PLATS.find(p => p.key === value) || {}).name || value;
+    if (key === 'store') {
+      const store = (allFilterOptions().stores || []).find(s => s.id === value);
+      return store ? (store.code || store.name || store.id) : value;
+    }
+    return value;
+  });
+  return labels.join(',');
+}
+
+function multiSelectHtml(key, values, items = []) {
+  const summary = filterSummary(key, values);
+  const options = key === 'store' ? '' : items.map(([value, label]) =>
+    `<label class="filter-multi-option"><input type="checkbox" data-filter-option="${key}" value="${esc(value)}"
+      ${values.includes(value) ? 'checked' : ''}><span>${esc(label)}</span></label>`).join('');
+  const isStore = key === 'store';
+  return `<div class="filter-multi ${isStore ? 'filter-multi-store' : ''}" data-multi="${key}">
+    <button type="button" class="filter-multi-toggle" data-multi-toggle="${key}" aria-expanded="false" title="${esc(summary)}">
+      <span class="filter-multi-summary">${esc(summary)}</span><span class="filter-multi-chevron">▾</span></button>
+    <div class="filter-multi-panel" hidden>
+      ${isStore ? `<label class="filter-multi-option filter-multi-all"><input type="checkbox" data-store-all
+        ${values.length ? '' : 'checked'}><span>全部（不限制门店）</span></label>` : ''}
+      ${isStore ? '<input type="search" class="filter-multi-search" data-store-search placeholder="搜索门店编码或名称" autocomplete="off">' : ''}
+      <div class="filter-multi-options" ${isStore ? 'data-store-options' : ''}>${options}</div>
+      <div class="filter-multi-actions">
+        ${isStore ? `<span class="filter-bulk"><button type="button" class="btn" data-store-select-all>全选</button>
+          <button type="button" class="btn" data-store-invert>反选</button></span>` : ''}
+        <button type="button" class="btn" data-multi-clear="${key}">清空</button>
+        <button type="button" class="btn primary" data-multi-apply="${key}">确定</button></div>
+    </div>
+  </div>`;
+}
+
+function pageFilterBar() {
+  if (!pageUsesFilters(state.view)) return '';
+  const f = pageFilter(state.view), opts = allFilterOptions();
+  const stores = (opts.stores || []).filter(s => storeMatchesFilter(s, f));
+  f.store = f.store.filter(id => stores.some(s => s.id === id));
+  const simpleItems = values => values.map(v => [v, v]);
+  return `<div class="page-filters ${state.filterLoading[state.view] ? 'loading' : ''}">
+    <label class="filter-field">日期<span class="filter-date-range"><input type="date" data-page-filter="start" value="${esc(f.start)}" title="日期格式：YYYY-MM-DD" aria-describedby="filterDateError">
+      <span>至</span><input type="date" data-page-filter="end" value="${esc(f.end)}" title="日期格式：YYYY-MM-DD" aria-describedby="filterDateError"></span></label>
+    <div class="filter-field"><span class="filter-label">平台</span>${multiSelectHtml('platform', f.platform, PLATS.map(p => [p.key, p.name]))}</div>
+    <div class="filter-field"><span class="filter-label">门店</span>${multiSelectHtml('store', f.store)}</div>
+    <div class="filter-field"><span class="filter-label">省份</span>${multiSelectHtml('province', f.province, simpleItems(opts.provinces || []))}</div>
+    <div class="filter-field"><span class="filter-label">城市</span>${multiSelectHtml('city', f.city, simpleItems(opts.cities || []))}</div>
+    <div class="filter-field"><span class="filter-label">操盘手</span>${multiSelectHtml('operator', f.operator, simpleItems(opts.operators || []))}</div>
+    <button class="btn" data-filter-reset>重置</button>
+    <span class="filter-status">${state.filterLoading[state.view] ? '正在更新…' : ''}</span>
+    <span class="filter-date-error" id="filterDateError" data-filter-date-error role="alert"></span>
+  </div>`;
+}
+
+async function loadFilteredPage(view) {
+  const f = pageFilter(view);
+  const request = (state.filterRequest[view] || 0) + 1;
+  state.filterRequest[view] = request;
+  state.filterLoading[view] = true;
+  if (state.view === view) render();
+  try {
+    const params = new URLSearchParams();
+    Object.entries(f).forEach(([k, v]) => {
+      if (Array.isArray(v)) { if (v.length) params.set(k, v.join(',')); }
+      else if (v) params.set(k, v);
+    });
+    const response = await fetch('api/dashboard?' + params.toString(), { cache: 'no-store' });
+    const data = await response.json();
+    if (!response.ok || data.error) throw new Error(data.error || '筛选请求失败');
+    if (state.filterRequest[view] === request) state.pageData[view] = data;
+  } catch (err) {
+    if (state.filterRequest[view] === request) toast('筛选更新失败：' + err.message);
+  } finally {
+    if (state.filterRequest[view] === request) {
+      state.filterLoading[view] = false;
+      if (state.view === view) render();
+    }
+  }
+}
+
+function validFilterDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + 'T00:00:00Z');
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+const STORE_SELECT_LIMIT = 800;
+
+function filteredStores(query = '') {
+  const f = pageFilter();
+  const keyword = query.trim().toLowerCase();
+  return (allFilterOptions().stores || []).filter(s => storeMatchesFilter(s, f))
+    .filter(s => !keyword || (s.id + ' ' + storeOptionText(s)).toLowerCase().includes(keyword));
+}
+
+function syncStoreAll(root) {
+  const all = root.querySelector('[data-store-all]');
+  if (all) all.checked = pageFilter().store.length === 0;
+}
+
+function setStoreSelection(ids, root) {
+  pageFilter().store = ids.slice();
+  root.dataset.dirty = '1';
+  root.querySelectorAll('[data-filter-option="store"]').forEach(input => { input.checked = ids.includes(input.value); });
+  syncStoreAll(root);
+  updateMultiSummary(root);
+}
+
+function renderStoreOptions(root, query = '') {
+  const f = pageFilter();
+  const stores = filteredStores(query);
+  const shown = stores.slice(0, 80);
+  const html = shown.map(s => `<label class="filter-multi-option"><input type="checkbox" data-filter-option="store"
+    value="${esc(s.id)}" ${f.store.includes(s.id) ? 'checked' : ''}><span title="${esc(storeOptionText(s))}">${esc(storeOptionText(s))}</span></label>`).join('');
+  const hint = stores.length > shown.length
+    ? '<div class="filter-multi-hint">仅显示前 80 条，请继续输入关键词缩小范围</div>'
+    : (!stores.length ? '<div class="filter-multi-empty">没有匹配的门店</div>' : '');
+  root.querySelector('[data-store-options]').innerHTML = html + hint;
+  syncStoreAll(root);
+}
+
+function updateMultiSummary(root) {
+  const key = root.dataset.multi;
+  const summary = filterSummary(key, pageFilter()[key]);
+  root.querySelector('.filter-multi-summary').textContent = summary;
+  root.querySelector('.filter-multi-toggle').title = summary;
+}
+
+function applyPageFilters(view) {
+  const f = pageFilter(view);
+  const stores = (allFilterOptions().stores || []).filter(s => storeMatchesFilter(s, f));
+  f.store = f.store.filter(id => stores.some(s => s.id === id));
+  if (f.start && f.end && f.start > f.end) { toast('起始日期不能晚于结束日期'); return; }
+  loadFilteredPage(view);
+}
+
+function closeAllMulti(apply = false) {
+  const roots = Array.from(document.querySelectorAll('.filter-multi'));
+  const dirty = roots.some(root => root.dataset.dirty === '1');
+  if (apply && dirty) { applyPageFilters(state.view); return; }
+  roots.forEach(root => {
+    root.querySelector('.filter-multi-panel').hidden = true;
+    root.querySelector('.filter-multi-toggle').setAttribute('aria-expanded', 'false');
+  });
+}
+
+document.addEventListener('change', e => {
+  const el = e.target.closest('[data-page-filter]');
+  if (!el) return;
+  const view = state.view, f = pageFilter(view), key = el.dataset.pageFilter;
+  const dateError = el.closest('.page-filters')?.querySelector('[data-filter-date-error]');
+  if (dateError) dateError.textContent = '';
+  el.classList.remove('filter-date-invalid');
+  el.removeAttribute('aria-invalid');
+  if (el.validity.badInput || (el.value && !validFilterDate(el.value))) {
+    const message = `${key === 'start' ? '起始日期' : '结束日期'}格式不正确，请使用 YYYY-MM-DD 格式（例如 2026-11-24）`;
+    el.classList.add('filter-date-invalid');
+    el.setAttribute('aria-invalid', 'true');
+    if (dateError) dateError.textContent = message;
+    toast(message);
+    return;
+  }
+  f[key] = el.value;
+  if (f.start && f.end && f.start > f.end) {
+    if (dateError) dateError.textContent = '起始日期不能晚于结束日期';
+    toast('起始日期不能晚于结束日期');
+    return;
+  }
+  loadFilteredPage(view);
+});
+
+document.addEventListener('change', e => {
+  if (e.target.matches('[data-store-all]')) {
+    const root = e.target.closest('[data-multi]');
+    if (e.target.checked) {
+      setStoreSelection([], root);
+      toast('已选择全部门店');
+    } else {
+      syncStoreAll(root);
+    }
+    return;
+  }
+  const el = e.target.closest('[data-filter-option]');
+  if (!el) return;
+  const root = el.closest('[data-multi]'), key = root.dataset.multi;
+  const selected = new Set(pageFilter()[key]);
+  if (el.checked) selected.add(el.value);
+  else selected.delete(el.value);
+  pageFilter()[key] = Array.from(selected);
+  root.dataset.dirty = '1';
+  if (key === 'store') syncStoreAll(root);
+  updateMultiSummary(root);
+});
+
+document.addEventListener('input', e => {
+  if (!e.target.matches('[data-store-search]')) return;
+  const root = e.target.closest('[data-multi]');
+  renderStoreOptions(root, e.target.value);
+});
+
+document.addEventListener('click', e => {
+  const toggle = e.target.closest('[data-multi-toggle]');
+  if (toggle) {
+    const root = toggle.closest('[data-multi]');
+    const opening = root.querySelector('.filter-multi-panel').hidden;
+    closeAllMulti(false);
+    if (opening) {
+      root.querySelector('.filter-multi-panel').hidden = false;
+      toggle.setAttribute('aria-expanded', 'true');
+      if (root.dataset.multi === 'store') renderStoreOptions(root, root.querySelector('[data-store-search]').value);
+    } else {
+      closeAllMulti(true);
+    }
+    return;
+  }
+  if (e.target.closest('[data-multi-apply]')) { closeAllMulti(true); return; }
+  const selectAll = e.target.closest('[data-store-select-all]');
+  if (selectAll) {
+    const root = selectAll.closest('[data-multi]');
+    const keyword = root.querySelector('[data-store-search]').value.trim();
+    if (!keyword) { setStoreSelection([], root); toast('已选择全部门店'); return; }
+    const matched = filteredStores(keyword);
+    const picked = matched.slice(0, STORE_SELECT_LIMIT).map(s => s.id);
+    setStoreSelection(picked, root);
+    toast(matched.length > picked.length
+      ? `匹配 ${matched.length} 家，已选择前 ${picked.length} 家，请缩小搜索范围`
+      : `已选择 ${picked.length} 家门店`);
+    return;
+  }
+  const invert = e.target.closest('[data-store-invert]');
+  if (invert) {
+    const root = invert.closest('[data-multi]');
+    const keyword = root.querySelector('[data-store-search]').value.trim();
+    const matched = filteredStores(keyword).map(s => s.id);
+    const current = new Set(pageFilter().store);
+    const next = matched.filter(id => !current.has(id));
+    if (!keyword && next.length === matched.length) {
+      setStoreSelection([], root);
+      toast('已反选为全部门店');
+      return;
+    }
+    const picked = next.slice(0, STORE_SELECT_LIMIT);
+    setStoreSelection(picked, root);
+    toast(!picked.length ? '已反选，当前为全部门店'
+      : next.length > picked.length
+        ? `反选结果超出 ${STORE_SELECT_LIMIT} 家，已保留前 ${picked.length} 家`
+        : `已反选，当前选中 ${picked.length} 家门店`);
+    return;
+  }
+  const clear = e.target.closest('[data-multi-clear]');
+  if (clear) {
+    const root = clear.closest('[data-multi]'), key = root.dataset.multi;
+    pageFilter()[key] = [];
+    root.dataset.dirty = '1';
+    root.querySelectorAll('[data-filter-option]').forEach(input => { input.checked = false; });
+    if (key === 'store') syncStoreAll(root);
+    updateMultiSummary(root);
+    return;
+  }
+  if (!e.target.closest('.filter-multi')) closeAllMulti(!e.target.closest('[data-filter-reset]'));
+});
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('[data-filter-reset]')) return;
+  const view = state.view;
+  state.filters[view] = defaultPageFilter();
+  loadFilteredPage(view);
+});
+
+/* ============================================================
+ * 6. 组件
+ * ============================================================ */
+function kpiCard(key) {
+  const m = METRICS[key] || { t: key, fmt: 'int' };
+  const dataKey = m.key || key;
+  const raw = (D.kpis || {})[dataKey];
+  const v = typeof raw === 'number' ? raw : null;
+  const d = (D.deltas || {})[dataKey];
+  let delta = '<span class="kd">比上月 —</span>';
+  if (d && typeof d.p === 'number') {
+    const cls = d.p > 0 ? 'up' : d.p < 0 ? 'down' : '';
+    const arrow = d.p > 0 ? '▲' : d.p < 0 ? '▼' : '—';
+    const pct = `${d.p > 0 ? '+' : d.p < 0 ? '-' : ''}${nf1.format(Math.abs(d.p) * 100)}%`;
+    let amt = '';
+    if (typeof d.a === 'number') {
+      const unit = m.fmt === 'money' ? '¥' : '';
+      const sign = d.a > 0 ? '+' : d.a < 0 ? '-' : '';
+      const body = m.fmt === 'pct' ? `${nf1.format(Math.abs(d.a) * 100)}pp` : nf2.format(Math.abs(d.a));
+      amt = `（${unit}${sign}${body}）`;
+    }
+    delta = `<span class="kd">比上月 <b class="${cls}">${arrow} ${pct}${amt}</b></span>`;
+  }
+  const value = fmtKpi(v, m.fmt) + (m.unit && v != null ? `<span class="ku">${esc(m.unit)}</span>` : '');
+  return `<div class="kpi" title="${esc(m.t)}">
+    <div class="kl">${esc(m.t)}<i>ⓘ</i></div>
+    <div class="kv ${v == null ? 'na' : ''}">${value}</div>
+    ${delta}</div>`;
+}
+
+function chartBody(spec) {
+  const rows = (D.series || {})[spec.id];
+  if (Array.isArray(rows) && rows.length) {
+    return spec.kind === 'hbar' ? svgHBar(rows, spec.h) : svgChart(rows, spec.kind, spec.h);
+  }
+  return `<div class="chart-ph" style="--h:${spec.h || 240}px">
+      <b>${pageUsesFilters() ? '当前筛选条件下暂无数据' : '等待数据接入'}</b>
+      <span>${pageUsesFilters() ? '请调整筛选条件' : 'data.js → series.' + esc(spec.id)}</span></div>`;
+}
+
+/* 条形图（横向柱） */
+function svgHBar(rows, h) {
+  const W = 960, H = h || 220, L = 86, R = 64, T = 8, B = 8;
+  const iw = W - L - R, ih = H - T - B;
+  const max = Math.max(...rows.map(r => Number(r.v) || 0), 1);
+  const step = ih / Math.max(rows.length, 1);
+  const bw = Math.max(6, step * 0.55);
+  const marks = rows.map((r, i) => {
+    const v = Number(r.v) || 0;
+    const len = v / max * iw;
+    const y = T + step * i + (step - bw) / 2;
+    return `<text x="${L - 10}" y="${y + bw / 2 + 4}" text-anchor="end" font-size="11" fill="#5D6879">${esc(r.l)}</text>
+      <rect x="${L}" y="${y}" width="${Math.max(len, 1.5)}" height="${bw}" fill="#6883B3" rx="2"/>
+      <text x="${L + len + 8}" y="${y + bw / 2 + 4}" font-size="10" fill="#5D6879">${fmt(v, 'int')}</text>`;
+  }).join('');
+  return `<div class="tw"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
+    <line x1="${L}" x2="${L}" y1="${T}" y2="${T + ih}" stroke="#EFF2F5"/>${marks}</svg></div>`;
+}
+
+/* 饼图（栏目占比）：左饼右图例 */
+const PIE_COLORS = ['#6883B3', '#0D8A4F', '#E23A32', '#FFC300', '#0085FF', '#9B59B6', '#E67E22', '#1ABC9C', '#34495E', '#F39C12'];
+function svgPie(rows, h) {
+  const W = 960, H = h || 240, cx = 150, cy = H / 2, R = Math.min(H / 2 - 10, 108);
+  const total = rows.reduce((s, r) => s + (Number(r.v) || 0), 0) || 1;
+  let a0 = -Math.PI / 2;
+  const segs = rows.map((r, i) => {
+    const v = Number(r.v) || 0;
+    if (!v) return '';
+    const ang = (v / total) * Math.PI * 2;
+    const a1 = a0 + ang;
+    const large = ang > Math.PI ? 1 : 0;
+    const x0 = cx + R * Math.cos(a0), y0 = cy + R * Math.sin(a0);
+    const x1 = cx + R * Math.cos(a1), y1 = cy + R * Math.sin(a1);
+    a0 = a1;
+    if (rows.length === 1) {
+      return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${PIE_COLORS[i % PIE_COLORS.length]}"/>`;
+    }
+    return `<path d="M${cx},${cy} L${x0.toFixed(1)},${y0.toFixed(1)} A${R},${R} 0 ${large} 1 ${x1.toFixed(1)},${y1.toFixed(1)} Z" fill="${PIE_COLORS[i % PIE_COLORS.length]}"/>`;
+  }).join('');
+  const legend = rows.map((r, i) => {
+    const pct = (Number(r.v) || 0) / total * 100;
+    return `<div class="pie-leg"><i style="background:${PIE_COLORS[i % PIE_COLORS.length]}"></i>
+      <span class="pie-leg-name">${esc(r.l)}</span>
+      <span class="pie-leg-val">${fmt(r.v, 'int')} · ${pct.toFixed(1)}%</span></div>`;
+  }).join('');
+  return `<div class="pie-wrap"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
+    <circle cx="${cx}" cy="${cy}" r="${R}" fill="#F7F9FC"/>${segs}
+    <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="11" fill="#94A3B8">总销量</text>
+    <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-size="14" font-weight="600" fill="#1F2937">${fmt(total, 'int')}</text>
+    </svg><div class="pie-legend">${legend}</div></div>`;
+}
+
+/* 多折线（商品销售趋势：合计 + 选中单品） */
+function svgLines(seriesList, h) {
+  const W = 960, H = h || 240, L = 56, R = 20, T = 16, B = 26;
+  const iw = W - L - R, ih = H - T - B;
+  const vals = seriesList.flatMap(s => (s.pts || []).map(p => Number(p.v) || 0));
+  const max = Math.max(...vals, 1);
+  const labels = (seriesList[0] && seriesList[0].pts) ? seriesList[0].pts.map(p => p.l) : [];
+  const n = Math.max(labels.length, 1);
+  const step = iw / n;
+  const xOf = i => L + step * i + step / 2;
+  const yOf = v => T + ih - (Number(v) || 0) / max * ih;
+  const grid = [0, .25, .5, .75, 1].map(k => {
+    const y = T + ih - ih * k;
+    return `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#EFF2F5"/>
+      <text x="${L - 8}" y="${y + 4}" text-anchor="end" font-size="10" fill="#94A3B8">${fmt(max * k, max >= 10000 ? 'int' : 'num1')}</text>`;
+  }).join('');
+  const lines = seriesList.map(s => {
+    const pts = (s.pts || []).map((p, i) => `${xOf(i)},${yOf(p.v)}`).join(' ');
+    const dash = s.dash ? ' stroke-dasharray="5 4"' : '';
+    const w = s.dash ? 1.5 : 2;
+    return `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="${w}"${dash}/>` +
+      (s.dash ? '' : (s.pts || []).map((p, i) => `<circle cx="${xOf(i)}" cy="${yOf(p.v)}" r="2.5" fill="${s.color}"/>`).join(''));
+  }).join('');
+  const xlabs = labels.map((l, i) => i % Math.ceil(n / 8 || 1) === 0
+    ? `<text x="${xOf(i)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#5D6879">${esc(l)}</text>` : '').join('');
+  const legend = seriesList.map(s =>
+    `<span><i style="background:${s.color}${s.dash ? '' : ''}"></i>${esc(s.name)}</span>`).join('');
+  return `<div class="tw"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
+    ${grid}${lines}${xlabs}</svg></div>
+    ${legend ? `<div class="legend" style="margin-top:6px;flex-wrap:wrap">${legend}</div>` : ''}`;
+}
+
+function chartCard(spec) {
+  const legend = (spec.legend || []).map((l, i) => {
+    const c = [ 'var(--bar)', 'var(--up)', 'var(--down)' ][i] || 'var(--ink3)';
+    return `<span><i style="background:${c}"></i>${esc(l)}</span>`;
+  }).join('');
+  return `<section class="card">
+    <div class="sh"><h2>${esc(spec.t)}</h2>
+      <div class="acts">
+        ${legend ? `<div class="legend">${legend}</div>` : ''}
+        <div class="seg"><button class="on">日</button><button>周</button><button>月</button></div>
+      </div></div>
+    ${chartBody(spec)}</section>`;
+}
+
+/* 图表 + 明细表（订单结构分析）：side=左图右表，stack=图上表下 */
+function panelCard(p) {
+  const table = p.table || {};
+  const data = (D.tables || {})[table.id] || {};
+  const rows = Array.isArray(data.rows) ? data.rows : [];
+  const cols = table.cols || [];
+  const size = p.pageSize || 0;
+  const pages = size ? Math.max(1, Math.ceil(rows.length / size)) : 1;
+  const cur = Math.min(Math.max(state.panelPage[table.id] || 1, 1), pages);
+  state.panelPage[table.id] = cur;
+  const view = size ? rows.slice((cur - 1) * size, cur * size) : rows;
+  const head = cols.map(c => `<th>${esc(c.t)}</th>`).join('');
+  const body = view.length
+    ? view.map(r => `<tr>${cols.map(c => `<td>${esc(fmt(r[c.k], c.fmt))}</td>`).join('')}</tr>`).join('')
+    : `<tr><td class="td-empty" colspan="${cols.length}">暂无数据</td></tr>`;
+  const pager = size ? `<div class="pager">
+      <span>每页 ${size} 行 · 共 ${rows.length} 行 · 第 ${cur}/${pages} 页</span>
+      <button data-pg="${table.id}:${cur - 1}"${cur <= 1 ? ' disabled' : ''}>上一页</button>
+      <button data-pg="${table.id}:${cur + 1}"${cur >= pages ? ' disabled' : ''}>下一页</button>
+    </div>` : '';
+  const chart = `<div>${chartBody(p.chart || {})}</div>`;
+  const tableHtml = `<div class="tw"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  const inner = p.layout === 'stack'
+    ? `${chart}${tableHtml}${pager}`
+    : `<div class="grid2" style="align-items:start">${chart}${tableHtml}</div>${pager}`;
+  return `<section class="card">
+    <div class="sh"><h2>${esc(p.t)}</h2></div>
+    ${inner}</section>`;
+}
+
+function svgChart(rows, kind, h) {
+  const W = 960, H = h || 240, L = 56, R = 20, T = 16, B = 26;
+  const iw = W - L - R, ih = H - T - B;
+  const vals = rows.map(r => Number(r.v) || 0);
+  const max = Math.max(...vals, 1);
+  const grid = [0, .25, .5, .75, 1].map(k => {
+    const y = T + ih - ih * k;
+    return `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#EFF2F5"/>
+      <text x="${L - 8}" y="${y + 4}" text-anchor="end" font-size="10" fill="#94A3B8">${fmt(max * k, max >= 10000 ? 'int' : 'num1')}</text>`;
+  }).join('');
+  const step = iw / Math.max(rows.length, 1);
+  let marks = '';
+  if (kind === 'line' || kind === 'scatter') {
+    const pts = rows.map((r, i) => `${L + step * i + step / 2},${T + ih - (Number(r.v) || 0) / max * ih}`).join(' ');
+    marks = `<polyline points="${pts}" fill="none" stroke="#0D8A4F" stroke-width="2"/>` +
+      rows.map((r, i) => `<circle cx="${L + step * i + step / 2}" cy="${T + ih - (Number(r.v) || 0) / max * ih}" r="3" fill="#0D8A4F"/>`).join('');
+  } else {
+    const bw = Math.max(4, step * 0.46);
+    marks = rows.map((r, i) => {
+      const v = Number(r.v) || 0, bh = v / max * ih;
+      return `<rect x="${L + step * i + (step - bw) / 2}" y="${T + ih - bh}" width="${bw}" height="${bh}"
+        fill="#6883B3" rx="2"/>`;
+    }).join('');
+  }
+  const labels = rows.map((r, i) => i % Math.ceil(rows.length / 8 || 1) === 0
+    ? `<text x="${L + step * i + step / 2}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#5D6879">${esc(r.l)}</text>`
+    : '').join('');
+  return `<div class="tw"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
+    ${grid}${marks}${labels}</svg></div>`;
+}
+
+/* 堆叠柱状图（多商品每日销量构成） */
+function svgStackedBar(seriesList, h) {
+  const W = 960, H = h || 280, L = 56, R = 20, T = 16, B = 26;
+  const iw = W - L - R, ih = H - T - B;
+  const labels = (seriesList[0] && seriesList[0].pts) ? seriesList[0].pts.map(p => p.l) : [];
+  const n = Math.max(labels.length, 1);
+  const step = iw / n;
+  const bw = Math.max(4, step * 0.5);
+  const totals = labels.map((_, i) => seriesList.reduce(
+    (s, ser) => s + (Number(ser.pts[i] && ser.pts[i].v) || 0), 0));
+  const max = Math.max(...totals, 1);
+  const grid = [0, .25, .5, .75, 1].map(k => {
+    const y = T + ih - ih * k;
+    return `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#EFF2F5"/>
+      <text x="${L - 8}" y="${y + 4}" text-anchor="end" font-size="10" fill="#94A3B8">${fmt(max * k, max >= 10000 ? 'int' : 'num1')}</text>`;
+  }).join('');
+  let bars = '';
+  labels.forEach((l, i) => {
+    let acc = 0;
+    seriesList.forEach(ser => {
+      const v = Number(ser.pts[i] && ser.pts[i].v) || 0;
+      if (!v) return;
+      const bh = v / max * ih;
+      const y = T + ih - (acc + v) / max * ih;
+      bars += `<rect x="${L + step * i + (step - bw) / 2}" y="${y}" width="${bw}" height="${bh}" fill="${ser.color}" rx="1"/>`;
+      acc += v;
+    });
+  });
+  const xlabs = labels.map((l, i) => i % Math.ceil(n / 8 || 1) === 0
+    ? `<text x="${L + step * i + step / 2}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#5D6879">${esc(l)}</text>` : '').join('');
+  const legend = seriesList.map(s =>
+    `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('');
+  return `<div class="tw"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
+    ${grid}${bars}${xlabs}</svg></div>
+    ${legend ? `<div class="legend" style="margin-top:6px;flex-wrap:wrap">${legend}</div>` : ''}`;
+}
+
+function tableCard(spec) {
+  const data = (D.tables || {})[spec.id] || {};
+  const rows = Array.isArray(data.rows) ? data.rows : [];
+  const cols = spec.cols || [];
+  const head = cols.map(c => `<th>${esc(c.t)}</th>`).join('');
+  const body = rows.length
+    ? rows.map(r => `<tr>${cols.map(c => {
+        const isId = ['code', 'platformStoreId', 'orderId'].includes(c.k);
+        const val = c.k === 'code' && r.matched === false ? '未匹配'
+          : (isId ? (r[c.k] == null || r[c.k] === '' ? '—' : String(r[c.k])) : fmt(r[c.k], c.fmt));
+        const sub = r[c.k + 'Delta'] != null ? `<span class="sub">${esc(r[c.k + 'Delta'])}</span>` : '';
+        return `<td>${esc(val)}${sub}</td>`;
+      }).join('')}</tr>`).join('')
+    : `<tr><td class="td-empty" colspan="${cols.length}">${pageUsesFilters() ? '当前筛选条件下暂无数据' : '暂无数据 · 接入导出数据后自动展示'}</td></tr>`;
+  return `<section class="card">
+    <div class="sh"><h2>${esc(spec.t)}</h2>
+      <div class="acts"><button class="btn" data-act="stub" data-msg="明细导出待接入">下载明细</button></div></div>
+    <div class="tw"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>
+    <div class="pager">
+      <span>每页 20 ${esc(spec.unit || '条')} · 共 ${fmt(rows.length || data.total || 0, 'int')} ${esc(spec.unit || '条')} · 第 1/1 页</span>
+      <button disabled>上一页</button><button disabled>下一页</button>
+    </div></section>`;
+}
+
+const METRIC_TABS = {
+  '常用指标': ['gmv', 'orders', 'aov', 'exposure', 'visits', 'buyers', 'visitRate', 'orderRate', 'adSpend', 'subsidyRate'],
+  '营收': ['gmv', 'orders', 'aov', 'subsidy', 'mktSpend'],
+  '流量': ['exposure', 'visits', 'buyers', 'visitRate', 'orderRate', 'totalRate'],
+  '订单': ['orders', 'cancel', 'cancelRate', 'refund', 'refundRate', 'timeout'],
+  '活动': ['adSpend', 'adOrders', 'roi', 'ctr', 'cpm', 'subsidy', 'subsidyRate'],
+  '利润': ['gmv', 'cost', 'grossProfit', 'grossMargin'],
+  '服务': ['rating', 'reviews', 'badReviews', 'goodRate', 'replyRate', 'appeal']
+};
+
+function compareCard() {
+  const groups = [{ k: 'all', t: '外卖总' }, ...PLATS.map(p => ({ k: p.key, t: p.short }))];
+  const keys = METRIC_TABS[state.metricTab] || METRIC_TABS['常用指标'];
+  const rows = keys.map(k => {
+    const m = METRICS[k];
+    const cells = groups.map(g => {
+      const raw = (D.kpis || {})[k];
+      let v = null;
+      if (g.k === 'all') {
+        if (typeof raw === 'number') v = raw;
+      } else if (raw && typeof raw === 'object' && raw[g.k] != null) {
+        v = raw[g.k];
+      } else if (D.byPlatform && D.byPlatform[g.k] && D.byPlatform[g.k][k] != null) {
+        v = D.byPlatform[g.k][k];
+      }
+      return `<td>${fmt(v, m.fmt)}</td>`;
+    }).join('');
+    return `<tr><td>${esc(m.t)}</td>${cells}</tr>`;
+  }).join('');
+  return `<section class="card">
+    <div class="sh"><h2>指标分类</h2><p>跨平台并排对比，切换 tab 查看不同指标组</p></div>
+    <div class="tabs" id="metricTabs">
+      ${Object.keys(METRIC_TABS).map(t => `<button class="${state.metricTab === t ? 'on' : ''}">${t}</button>`).join('')}
+    </div>
+    <div class="tw"><table>
+      <thead><tr><th>指标</th>${groups.map(g => `<th>${esc(g.t)}</th>`).join('')}</tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <div class="note">数值为当前筛选口径；框架版未接入数据时统一显示「—」。</div>
+  </section>`;
+}
+
+/* ============================================================
+ * 7. 渲染
+ * ============================================================ */
+function renderNav() {
+  $('#nav').innerHTML = NAV.map(e => {
+    if (e.kind === 'sect') return `<div class="sect">${esc(e.t)}</div>`;
+    if (e.kind === 'leaf') {
+      return `<a class="leaf ${state.view === e.id ? 'on' : ''}" href="#${e.id}">
+        <i class="ico"></i><span class="t">${esc(e.t)}</span></a>`;
+    }
+    const open = state.open.has(e.g);
+    const active = e.items.some(i => i.id === state.view);
+    return `<div class="grp-wrap">
+      <button class="grp ${active ? 'has-on' : ''}" data-g="${esc(e.g)}">
+        <span class="gt">${esc(e.g)}</span><span class="chev">${open ? '−' : '+'}</span></button>
+      <div class="subs ${open ? 'open' : ''}">
+        ${e.items.map(i => `<a href="#${i.id}" class="${state.view === i.id ? 'on' : ''}">
+          <i class="ico"></i><span class="t">${esc(i.t)}</span></a>`).join('')}
+      </div></div>`;
+  }).join('');
+  document.querySelectorAll('#nav .grp').forEach(el => {
+    el.onclick = () => {
+      const g = el.dataset.g;
+      state.open.has(g) ? state.open.delete(g) : state.open.add(g);
+      renderNav();
+    };
+  });
+}
+
+function isoLocal(d) {
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function renderAvail() {
+  const d = GS.data;
+  if (!d) return '';
+  const miss = {};
+  (d.gaps || []).forEach(g => { (miss[g.platform] = miss[g.platform] || new Set()).add(g.date); });
+  const tags = PLATS.map(p => {
+    const n = miss[p.key] ? miss[p.key].size : 0;
+    return `<span><i style="background:${p.color}"></i>${esc(p.short)} 缺记录 ${n} 天</span>`;
+  }).join('');
+  return `<div class="avail gap-avail">
+    <span>数据区间 ${esc(d.start)} 至 ${esc(d.end)}</span>${tags}
+    <span>${PLATS.length} 个平台 · ${(D.stores || []).length} 家门店</span>
+    <span>生成 ${esc(D.generatedAt || '—')}</span></div>`;
+}
+
+/* ============================================================
+ * 6.5 门店关系维护（直连 data/unified.db）
+ * ============================================================ */
+const SR = {
+  tab: 'info',
+  schema: { columns: [], options: {} },
+  rows: [], total: 0, overview: {}, stats: {},
+  kw: '', sel: new Set(),
+  hidden: { info: new Set(), activity: new Set() },
+  filters: { info: {}, activity: {} },
+  names: { info: '门店信息维护', activity: '门店活动配置' },
+  entityName: { info: '门店', activity: '配置' },
+  keyOf: { info: '统一编码', activity: '唯一编码' },
+  visibleCols() {
+    return (this.schema.columns || [])
+      .filter(c => c.name !== 'id' && !this.hidden[this.tab].has(c.name));
+  },
+  mount() { this.load(); },
+
+  async load() {
+    const tab = this.tab;
+    try {
+      const [sc, ls] = await Promise.all([
+        fetch(`api/store/schema?tab=${tab}`).then(r => r.json()),
+        fetch(`api/store/list?tab=${tab}&kw=${encodeURIComponent(this.kw)}`
+          + Object.entries(this.filters[tab]).map(([k, v]) => `&f_${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('')
+        ).then(r => r.json())
+      ]);
+      if (sc.error || ls.error) throw new Error(sc.error || ls.error);
+      this.schema = sc;
+      this.rows = ls.rows || [];
+      this.total = ls.total || 0;
+      this.overview = ls.overview || {};
+      this.stats = ls.stats || {};
+      this.sel.clear();
+      this.render();
+    } catch (err) {
+      const card = document.getElementById('srCard');
+      if (card) card.innerHTML = `<div class="hint">加载失败：${esc(err.message || err)}（请确认本机服务已启动）</div>`;
+    }
+  },
+
+  async post(path, payload) {
+    const r = await fetch(`api/store/${path}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({ tab: this.tab }, payload))
+    });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    return d;
+  },
+
+  render() {
+    const card = document.getElementById('srCard');
+    if (!card) return;
+    const cols = this.visibleCols();
+    const isAct = this.tab === 'activity';
+    const head = cols.map(c => `<th>${esc(c.name)}</th>`).join('');
+    const body = this.rows.length ? this.rows.map(r => `<tr>
+        <td><input type="checkbox" data-srid="${r.id}" ${this.sel.has(r.id) ? 'checked' : ''}></td>
+        ${cols.map(c => `<td>${esc(r[c.name] == null ? '' : String(r[c.name]))}</td>`).join('')}
+        <td class="ops">
+          <button class="btn" data-sredit="${r.id}">编辑</button>
+          ${isAct ? `<button class="btn" data-srdel="${r.id}">删除</button>` : ''}
+        </td></tr>`).join('')
+      : `<tr><td colspan="${cols.length + 2}"><div class="sr-empty">暂无数据，可点击右上角新增或导入</div></td></tr>`;
+
+    const chips = isAct ? Object.entries(this.overview).map(([field, list]) =>
+      (list || []).map(o => {
+        const on = this.filters.activity[field] === o.value;
+        return `<button class="sr-chip ${on ? 'on' : ''}" data-srchip="${field}" data-srval="${esc(o.value)}">
+          ${esc(field)} · ${esc(o.value)} <b>${o.count}</b></button>`;
+      }).join('')).join('') : '';
+
+    card.innerHTML = `
+      <div class="sh"><h2>门店关系维护</h2>
+        <p>${isAct ? '活动配置直连 unified.db，修改后立即生效' : '门店信息直连 unified.db，修改后立即生效'}</p></div>
+      <div class="sr-tabs">
+        <button class="sr-tab ${!isAct ? 'on' : ''}" data-srtab="info">门店信息维护</button>
+        <button class="sr-tab ${isAct ? 'on' : ''}" data-srtab="activity">门店活动配置</button>
+      </div>
+      <div class="sr-bar">
+        <button class="btn primary" data-sract="add">${isAct ? '新增配置' : '新增门店'}</button>
+        <button class="btn" data-sract="bulk">${isAct ? '批量设置' : '批量修改'}</button>
+        <button class="btn" data-sract="import">导入信息</button>
+        <button class="btn" data-sract="schema">表头修改</button>
+        <button class="btn" data-sract="cols">筛选字段</button>
+        <span class="grow"></span>
+        <input type="search" id="srKw" placeholder="搜索门店 / 编码 / 城市" value="${esc(this.kw)}">
+        <button class="btn" data-sract="reload">刷新</button>
+      </div>
+      ${isAct ? `<div class="sr-chips">${chips || '<span class="hint">暂无活动配置统计</span>'}</div>` : ''}
+      <div class="sr-wrap"><table>
+        <thead><tr><th style="width:36px"><input type="checkbox" id="srAll"></th>${head}<th class="ops" style="width:${isAct ? 130 : 70}px">操作</th></tr></thead>
+        <tbody>${body}</tbody>
+      </table></div>
+      <p class="sr-help">共 ${this.total} 条记录${isAct && Object.keys(this.filters.activity).length ? '，已按配置总览筛选（再次点击取消）' : ''}</p>`;
+
+    card.querySelectorAll('[data-srtab]').forEach(b => b.onclick = () => {
+      if (this.tab === b.dataset.srtab) return;
+      this.tab = b.dataset.srtab; this.kw = ''; this.load();
+    });
+    card.querySelectorAll('[data-sract]').forEach(b => b.onclick = () => this.action(b.dataset.sract));
+    card.querySelectorAll('[data-srchip]').forEach(b => b.onclick = () => {
+      const f = b.dataset.srchip, v = b.dataset.srval;
+      if (this.filters.activity[f] === v) delete this.filters.activity[f];
+      else this.filters.activity[f] = v;
+      this.load();
+    });
+    const kw = card.querySelector('#srKw');
+    if (kw) kw.onkeydown = e => { if (e.key === 'Enter') { this.kw = kw.value.trim(); this.load(); } };
+    this.bindTable(card);
+  },
+
+  bindTable(card) {
+    card.querySelectorAll('[data-srid]').forEach(cb => cb.onchange = () => {
+      const id = Number(cb.dataset.srid);
+      cb.checked ? this.sel.add(id) : this.sel.delete(id);
+    });
+    const all = card.querySelector('#srAll');
+    if (all) all.onchange = () => {
+      all.checked ? this.rows.forEach(r => this.sel.add(r.id)) : this.sel.clear();
+      card.querySelectorAll('[data-srid]').forEach(cb => { cb.checked = all.checked; });
+    };
+    card.querySelectorAll('[data-sredit]').forEach(b => b.onclick = () =>
+      this.openEdit(this.rows.find(r => r.id === Number(b.dataset.sredit))));
+    card.querySelectorAll('[data-srdel]').forEach(b => b.onclick = () =>
+      this.remove([Number(b.dataset.srdel)]));
+  },
+
+  action(kind) {
+    if (kind === 'add') return this.openEdit(null);
+    if (kind === 'bulk') return this.openBulk();
+    if (kind === 'import') return this.openImport();
+    if (kind === 'schema') return this.openSchema();
+    if (kind === 'cols') return this.openCols();
+    if (kind === 'reload') return this.load();
+  },
+
+  modal(title, body, onOk, okText = '保存', withCfg = false) {
+    const mask = document.createElement('div');
+    mask.className = 'sr-mask';
+    mask.innerHTML = `<div class="sr-modal">
+      <header><h3>${esc(title)}</h3><button class="btn" data-x>关闭</button></header>
+      <div class="body">${body}</div>
+      <footer>${withCfg ? '<button class="btn" data-srcfg>配置选项</button>' : ''}
+        <button class="btn" data-x>取消</button>
+        <button class="btn primary" data-ok>${esc(okText)}</button></footer></div>`;
+    document.body.appendChild(mask);
+    const close = () => mask.remove();
+    mask.querySelectorAll('[data-x]').forEach(b => b.onclick = close);
+    mask.querySelector('[data-ok]').onclick = async () => {
+      try { const keep = await onOk(mask); if (keep !== false) close(); }
+      catch (err) { toast(err.message || '操作失败'); }
+    };
+    return mask;
+  },
+
+  control(c, value, bulk) {
+    const opts = c.options || [];
+    const cur = value == null ? '' : String(value);
+    const empty = bulk ? '不修改' : '请选择';
+    if (c.control === 'select') {
+      const extra = cur && !opts.includes(cur)
+        ? `<option value="${esc(cur)}" selected>${esc(cur)}</option>` : '';
+      return `<select data-f="${esc(c.name)}"><option value="">${empty}</option>${extra}
+        ${opts.map(o => `<option ${o === cur ? 'selected' : ''}>${esc(o)}</option>`).join('')}
+      </select>`;
+    }
+    if (c.control === 'date') {
+      return `<input type="date" data-f="${esc(c.name)}" value="${esc(cur)}">`;
+    }
+    if (c.control === 'number') {
+      return `<input type="number" data-f="${esc(c.name)}" value="${esc(cur)}"
+        step="${c.type === 'INTEGER' ? '1' : 'any'}" placeholder="${bulk ? '留空不修改' : '请输入'}">`;
+    }
+    const ph = bulk ? '留空不修改' : '请输入';
+    const dl = opts.length ? `list="dl_${esc(c.name)}"` : '';
+    return `<input data-f="${esc(c.name)}" value="${esc(cur)}" ${dl} placeholder="${ph}">
+      ${opts.length
+        ? `<datalist id="dl_${esc(c.name)}">${opts.map(o => `<option value="${esc(o)}">`).join('')}</datalist>` : ''}`;
+  },
+
+  oneField(c, value, bulk) {
+    const label = `${esc(c.name)}${bulk ? '（留空不修改）' : ''}`;
+    if (bulk && c.name === '标签') {
+      const picks = (c.options || []).map(o =>
+        `<button type="button" class="sr-chip" data-tagpick="${esc(o)}">${esc(o)}</button>`).join('');
+      return `<div class="sr-f" data-fw="${esc(c.name)}" style="grid-column:1/-1"><label>${label}</label>
+        <input data-f="标签" placeholder="留空不修改，或用下方快捷标签">
+        <div class="sr-tagbar">${picks}
+          <span class="grow"></span>
+          <label class="sr-radio"><input type="radio" name="tagMode" value="append" checked> 追加到已有</label>
+          <label class="sr-radio"><input type="radio" name="tagMode" value="overwrite"> 覆盖已有</label>
+        </div></div>`;
+    }
+    return `<div class="sr-f" data-fw="${esc(c.name)}"><label>${label}</label>
+      ${this.control(c, value, bulk)}</div>`;
+  },
+
+  fieldInputs(row, bulk) {
+    const cols = (this.schema.columns || []).filter(c => c.name !== 'id');
+    return `<div class="sr-grid ${bulk ? 'sr-grid2' : ''}">`
+      + cols.map(c => this.oneField(c, row ? row[c.name] : '', bulk)).join('') + `</div>`;
+  },
+
+  collectFields(root, skipEmpty) {
+    const out = {};
+    root.querySelectorAll('[data-f]').forEach(inp => {
+      const v = (inp.value || '').trim();
+      if (skipEmpty && !v) return;
+      out[inp.dataset.f] = v;
+    });
+    return out;
+  },
+
+  bindTagPick(mask) {
+    mask.querySelectorAll('[data-tagpick]').forEach(b => {
+      b.onclick = () => {
+        const inp = mask.querySelector('[data-f="标签"]');
+        if (inp) inp.value = b.dataset.tagpick;
+      };
+    });
+  },
+
+  rerenderField(editorMask, field) {
+    if (!editorMask) return;
+    const target = (this.schema.columns || []).find(c => c.name === field);
+    const wrap = editorMask.querySelector(`[data-fw="${CSS.escape(field)}"]`);
+    if (!target || !wrap) return;
+    const cur = (wrap.querySelector('[data-f]') || {}).value || '';
+    const bulk = !!editorMask.querySelector('.sr-grid2');
+    wrap.outerHTML = this.oneField(target, cur, bulk);
+    this.bindTagPick(editorMask);
+  },
+
+  openOptionsPanel(editorMask) {
+    const cols = (this.schema.columns || []).filter(c => c.name !== 'id' && c.control !== 'date');
+    const body = `<div class="sr-f"><label>选择字段</label>
+        <select id="srOptField">${cols.map(c =>
+          `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('')}</select></div>
+      <div class="sr-f" style="margin-top:10px"><label>下拉选项（每行一个）</label>
+        <textarea class="sr-cfg-body" id="srOptText" placeholder="每行一个选项"></textarea></div>
+      <p class="sr-help">保存后该字段在编辑与批量修改中变成下拉菜单；清空内容保存则恢复为文本框。</p>`;
+    const mask = this.modal('配置下拉选项', body, async m => {
+      const field = m.querySelector('#srOptField').value;
+      const values = m.querySelector('#srOptText').value
+        .split('\n').map(s => s.trim()).filter(Boolean);
+      await this.post('options', { field, values });
+      const target = (this.schema.columns || []).find(c => c.name === field);
+      if (target) {
+        target.options = values;
+        target.control = (field === '标签' || !values.length) ? 'text' : 'select';
+        if (!this.schema.options) this.schema.options = {};
+        this.schema.options[field] = values;
+      }
+      this.rerenderField(editorMask, field);
+      toast(`已保存「${field}」的 ${values.length} 个选项`);
+    });
+    const sel = mask.querySelector('#srOptField');
+    const ta = mask.querySelector('#srOptText');
+    const fill = () => {
+      const c = (this.schema.columns || []).find(x => x.name === sel.value);
+      ta.value = ((c && c.options) || []).join('\n');
+    };
+    sel.onchange = fill;
+    fill();
+  },
+
+  openEdit(row) {
+    const isAct = this.tab === 'activity';
+    const entity = this.entityName[this.tab] || '记录';
+    const title = row ? `编辑${entity}：${row[this.keyOf[this.tab]] || row.id}` : `新增${entity}`;
+    const mask = this.modal(title, this.fieldInputs(row), async m => {
+      const values = this.collectFields(m);
+      if (row) await this.post('update', { id: row.id, row: values });
+      else await this.post('create', { row: values });
+      toast(row ? '已保存' : '已新增');
+      this.load();
+    }, '保存', true);
+    mask.querySelector('[data-srcfg]').onclick = () => this.openOptionsPanel(mask);
+    this.bindTagPick(mask);
+  },
+
+  openBulk() {
+    if (!this.sel.size) { toast('请先勾选需要修改的记录'); return; }
+    const n = this.sel.size;
+    const body = `<p class="sr-help" style="margin:0 0 12px">批量修改已选 ${n} 条记录（未填写的字段保持不变）</p>`
+      + this.fieldInputs(null, true);
+    const mask = this.modal(this.tab === 'activity' ? '批量设置' : '批量修改', body, async m => {
+      const values = this.collectFields(m, true);
+      if (!Object.keys(values).length) throw new Error('请至少填写一个字段');
+      const mode = m.querySelector('input[name=tagMode]:checked');
+      if (mode && values['标签']) values._tagMode = mode.value;
+      await this.post('bulk', { ids: [...this.sel], row: values });
+      toast(`已修改 ${n} 条记录`);
+      this.load();
+    }, '保存', true);
+    mask.querySelector('[data-srcfg]').onclick = () => this.openOptionsPanel(mask);
+    this.bindTagPick(mask);
+  },
+
+  openImport() {
+    const body = `<div class="sr-bar">
+        <a class="btn" href="api/store/template?tab=${this.tab}" download>下载信息表模板</a>
+        <input type="file" id="srFile" accept=".xlsx">
+      </div>
+      <p class="sr-help">模板字段与当前表格一致。上传后：已有记录按「${this.keyOf[this.tab]}」更新，新记录自动新增；必填项、数字、日期与重复编号会自动校验，未通过的行将跳过。</p>`;
+    this.modal('导入信息', body, async m => {
+      const file = m.querySelector('#srFile').files[0];
+      if (!file) throw new Error('请先选择要上传的文件');
+      const b64 = await new Promise((res, rej) => {
+        const fr = new FileReader();
+        fr.onload = () => res(String(fr.result).split(',')[1] || '');
+        fr.onerror = () => rej(new Error('读取文件失败'));
+        fr.readAsDataURL(file);
+      });
+      const d = await this.post('import', { content: b64 });
+      toast(`导入完成：新增 ${d.inserted} 条，更新 ${d.updated} 条`
+        + (d.errorCount ? `，${d.errorCount} 行未通过校验` : ''));
+      if (d.errorCount) this.showImportErrors(d);
+      this.load();
+    }, '上传并更新');
+  },
+
+  showImportErrors(d) {
+    const rows = (d.errors || []).map(e => `<tr>
+      <td>第 ${e.row} 行</td><td>${esc(e.message)}</td></tr>`).join('');
+    const more = d.errorCount > (d.errors || []).length
+      ? `<p class="sr-help">仅显示前 ${(d.errors || []).length} 条，共 ${d.errorCount} 行未通过。</p>` : '';
+    const body = `<p class="sr-help" style="margin:0 0 10px">已导入：新增 ${d.inserted} 条、更新 ${d.updated} 条；
+      未通过校验 ${d.errorCount} 行（已跳过，未写入数据库）。</p>
+      <div class="sr-wrap" style="max-height:320px;overflow:auto"><table class="sr-schema">
+        <thead><tr><th style="width:90px">位置</th><th>问题</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>${more}`;
+    this.modal('导入校验结果', body, async () => {}, '知道了');
+  },
+
+  async openSchema() {
+    try {
+      const sc = await fetch(`api/store/schema?tab=${this.tab}`).then(r => r.json());
+      if (sc.error) throw new Error(sc.error);
+      const fields = sc.columns.filter(c => c.name !== 'id').map(c => ({
+        old: c.name, name: c.name, type: (c.type || 'TEXT').toUpperCase(),
+        originalType: (c.type || 'TEXT').toUpperCase(), locked: !!c.locked, deleted: false
+      }));
+      const typeOptions = [['TEXT', '字符串'], ['INTEGER', '整数'], ['REAL', '浮点数'], ['DATE', '日期']];
+      const body = `<div class="sr-wrap" style="max-height:430px;overflow:auto"><table class="sr-schema">
+        <thead><tr><th style="width:46px">顺序</th><th style="width:122px">调整</th><th>表头名称</th><th style="width:130px">字符类型</th><th style="width:90px">操作</th></tr></thead>
+        <tbody id="srSchemaRows"></tbody></table></div>
+        <div class="sr-schema-check" id="srSchemaIssues"></div>
+        <div class="sr-bar" style="margin-top:12px"><button class="btn" id="srSchemaAdd">添加字段</button>
+          <button class="btn" id="srSchemaCheck">校验类型</button></div>
+        <p class="sr-help"><b>类型规则：</b>整数仅接受整数（1.0 可转为 1）；浮点数接受整数或小数；
+          日期支持 YYYY-MM-DD、YYYY/M/D、YYYYMMDD；数字允许千分位和 ¥ 符号，空值转换为 NULL。
+          「校验类型」只检查并汇总问题，不修改数据；修改类型后保存也会先自动校验。</p>
+        <p class="sr-help">保存后按列表顺序重排表头并迁移原数据。删除字段会同时删除该列数据；改名会保留下拉选项。
+          系统关联字段仅支持排序，避免统一编码、看板汇总或商品绑定失效。操作前自动备份 ${esc(sc.table)}_bak_时间戳。</p>`;
+      const mask = this.modal('表头修改', body, async () => {
+        const active = fields.filter(f => !f.deleted);
+        const names = active.map(f => f.name.trim());
+        if (names.some(n => !n)) throw new Error('存在未填写名称的字段');
+        if (names.includes('id')) throw new Error('id 为系统保留字段名');
+        const folded = names.map(n => n.toLocaleLowerCase());
+        if (new Set(folded).size !== folded.length) throw new Error('字段名称不能重复');
+        const oldOrder = sc.columns.filter(c => c.name !== 'id').map(c => c.name).join('|');
+        const changed = active.length !== fields.length || active.some(f => !f.old || f.old !== f.name || f.type !== f.originalType)
+          || fields.map(f => f.old).join('|') !== oldOrder;
+        if (!changed) throw new Error('表头没有需要保存的变化');
+        const removed = fields.filter(f => f.deleted).map(f => f.old);
+        const renamed = active.filter(f => f.old && f.old !== f.name).length;
+        const retyped = active.filter(f => f.old && f.type !== f.originalType).length;
+        const added = active.filter(f => !f.old).length;
+        if (retyped && !(await validateTypes())) return false;
+        if ((removed.length || renamed || retyped || added)
+            && !confirm(`确认保存表头结构？新增 ${added}、改名 ${renamed}、改类型 ${retyped}、删除 ${removed.length} 项。操作前会自动备份。`)) return false;
+        const d = await this.post('schema/update', { columns: schemaPayload() });
+        this.filters[this.tab] = {};
+        this.hidden[this.tab].clear();
+        toast(`表头已保存（备份 ${d.backup}）`);
+        await this.load();
+      }, '保存表头');
+      const tbody = mask.querySelector('#srSchemaRows');
+      const issueBox = mask.querySelector('#srSchemaIssues');
+      const checkButton = mask.querySelector('#srSchemaCheck');
+      const schemaPayload = () => fields.map(f => ({
+        old: f.old, name: f.name.trim(), type: f.type, deleted: f.deleted
+      }));
+      const clearCheck = () => {
+        issueBox.style.display = 'none'; issueBox.className = 'sr-schema-check'; issueBox.innerHTML = '';
+        tbody.querySelectorAll('tr.type-error').forEach(r => r.classList.remove('type-error'));
+      };
+      const validateTypes = async () => {
+        clearCheck();
+        issueBox.className = 'sr-schema-check ok'; issueBox.textContent = '正在校验全部现有数据…';
+        checkButton.disabled = true;
+        try {
+          const d = await this.post('schema/check', { columns: schemaPayload() });
+          if (d.ok) {
+            issueBox.className = 'sr-schema-check ok';
+            issueBox.textContent = `校验通过：已检查 ${d.rows} 条记录，字段类型可以安全保存。`;
+            return true;
+          }
+          issueBox.className = 'sr-schema-check bad';
+          issueBox.innerHTML = `<b>校验未通过：${d.issues.length} 个字段、${d.invalidValues} 个值无法转换</b>
+            <ul>${d.issues.map(issue => {
+              const row = fields.findIndex(f => f.old === issue.old);
+              if (row >= 0 && tbody.children[row]) tbody.children[row].classList.add('type-error');
+              const examples = issue.examples.map(x => `ID ${x.id}：${esc(x.value)}`).join('；');
+              return `<li><b>${esc(issue.field)} → ${esc(issue.type)}</b>：${issue.count} 行不合法
+                <span class="sub">示例：${examples}${issue.count > issue.examples.length ? '；…' : ''}</span></li>`;
+            }).join('')}</ul><div style="margin-top:5px">请修改目标类型或先更正原数据；当前表结构和数据均未改动。</div>`;
+          return false;
+        } catch (err) {
+          issueBox.className = 'sr-schema-check bad';
+          issueBox.textContent = `校验失败：${err.message || err}`;
+          return false;
+        } finally {
+          checkButton.disabled = false;
+        }
+      };
+      const renderRows = () => {
+        clearCheck();
+        tbody.innerHTML = fields.map((f, i) => `<tr class="${f.deleted ? 'deleted' : ''}">
+          <td>${i + 1}</td><td class="order">
+            <button class="btn" data-move="${i}:-1" ${i === 0 || f.deleted ? 'disabled' : ''}>上移</button>
+            <button class="btn" data-move="${i}:1" ${i === fields.length - 1 || f.deleted ? 'disabled' : ''}>下移</button></td>
+          <td><input type="text" data-name="${i}" value="${esc(f.name)}" ${f.locked || f.deleted ? 'disabled' : ''}></td>
+          <td><select data-type="${i}" ${f.locked || f.deleted ? 'disabled' : ''}>${typeOptions.map(([v, label]) =>
+            `<option value="${v}" ${f.type === v ? 'selected' : ''}>${label} ${v}</option>`).join('')}</select></td>
+          <td>${f.locked ? '<span class="tag">系统关联</span>'
+            : `<button class="btn" data-remove="${i}">${f.deleted ? '恢复' : '删除'}</button>`}</td></tr>`).join('');
+        tbody.querySelectorAll('[data-move]').forEach(b => b.onclick = () => {
+          const [i, step] = b.dataset.move.split(':').map(Number);
+          [fields[i], fields[i + step]] = [fields[i + step], fields[i]];
+          renderRows();
+        });
+        tbody.querySelectorAll('[data-name]').forEach(inp => inp.oninput = () => {
+          fields[Number(inp.dataset.name)].name = inp.value; clearCheck();
+        });
+        tbody.querySelectorAll('[data-type]').forEach(sel => sel.onchange = () => {
+          fields[Number(sel.dataset.type)].type = sel.value; clearCheck();
+        });
+        tbody.querySelectorAll('[data-remove]').forEach(b => b.onclick = () => {
+          const i = Number(b.dataset.remove);
+          if (!fields[i].old) fields.splice(i, 1);
+          else fields[i].deleted = !fields[i].deleted;
+          renderRows();
+        });
+      };
+      checkButton.onclick = () => validateTypes();
+      mask.querySelector('#srSchemaAdd').onclick = () => {
+        fields.push({ old: '', name: '', type: 'TEXT', originalType: 'TEXT', locked: false, deleted: false });
+        renderRows();
+        const inputs = tbody.querySelectorAll('[data-name]');
+        if (inputs.length) inputs[inputs.length - 1].focus();
+      };
+      renderRows();
+    } catch (err) { toast(err.message); }
+  },
+
+  openCols() {
+    const cols = this.schema.columns.filter(c => c.name !== 'id');
+    const body = `<div class="sr-cols">${cols.map(c => `<label>
+      <input type="checkbox" data-srcol="${esc(c.name)}" ${this.hidden[this.tab].has(c.name) ? '' : 'checked'}>
+      ${esc(c.name)}</label>`).join('')}</div>
+      <p class="sr-help">取消勾选即可隐藏该列，仅影响当前展示，不修改数据库。</p>`;
+    this.modal('筛选字段', body, async m => {
+      const hide = new Set();
+      m.querySelectorAll('[data-srcol]').forEach(cb => { if (!cb.checked) hide.add(cb.dataset.srcol); });
+      this.hidden[this.tab] = hide;
+      this.render();
+    }, '应用');
+  },
+
+  remove(ids) {
+    const n = ids.length;
+    if (!confirm(`确认删除选中的 ${n} 条记录？删除后不可恢复。`)) return;
+    this.post('delete', { ids }).then(() => { toast(`已删除 ${n} 条记录`); this.load(); })
+      .catch(err => toast(err.message));
+  }
+};
+
+/* ============================================================
+ * 6.6 产品信息维护（产品信息表 + 商品映射，直连 unified.db）
+ * ============================================================ */
+const PR = Object.assign(Object.create(SR), {
+  tab: 'product',
+  schema: { columns: [], options: {} },
+  rows: [], total: 0, overview: {}, stats: {},
+  kw: '', sel: new Set(),
+  hidden: { product: new Set(), mapping: new Set() },
+  filters: { product: {}, mapping: {} },
+  entityName: { product: '产品', mapping: '商品' },
+  keyOf: { product: '产品编号', mapping: '平台商品名称' },
+  tabDefs: [{ key: 'product', label: '产品信息' }, { key: 'mapping', label: '商品映射' }],
+
+  async load() {
+    await SR.load.call(this);
+    if (this.tab === 'mapping' && !this.total && !this._syncTried) {
+      this._syncTried = true;
+      await this.syncMapping();
+    }
+  },
+
+  kpi(label, value) {
+    return `<div class="kpi"><div class="kl">${label}</div><div class="kv">${value}</div></div>`;
+  },
+
+  filterSel(field, label) {
+    const col = (this.schema.columns || []).find(c => c.name === field);
+    const opts = (col && col.options) || [];
+    const cur = this.filters[this.tab][field] || '';
+    return `<select class="sel" data-prf="${esc(field)}"><option value="">${esc(label)}</option>
+      ${opts.map(o => `<option ${o === cur ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  },
+
+  render() {
+    const card = document.getElementById('prCard');
+    if (!card) return;
+    const isMap = this.tab === 'mapping';
+    card.innerHTML = `
+      <div class="sh"><h2>产品信息维护</h2>
+        <p>${isMap ? '平台商品名称与标准产品的映射关系，直连 unified.db'
+                   : '产品标准资料（售价/成本口径基础），直连 unified.db'}</p></div>
+      <div class="sr-tabs">${this.tabDefs.map(t =>
+        `<button class="sr-tab ${this.tab === t.key ? 'on' : ''}" data-srtab="${t.key}">${esc(t.label)}</button>`).join('')}
+      </div>
+      ${isMap ? this.mappingHtml() : this.productHtml()}`;
+    card.querySelectorAll('[data-srtab]').forEach(b => b.onclick = () => {
+      if (this.tab === b.dataset.srtab) return;
+      this.tab = b.dataset.srtab; this.kw = ''; this.load();
+    });
+    card.querySelectorAll('[data-sract]').forEach(b => b.onclick = () => this.action(b.dataset.sract));
+    card.querySelectorAll('[data-prf]').forEach(sel => sel.onchange = () => {
+      if (sel.value) this.filters[this.tab][sel.dataset.prf] = sel.value;
+      else delete this.filters[this.tab][sel.dataset.prf];
+      this.load();
+    });
+    const kw = card.querySelector('#prKw');
+    if (kw) kw.onkeydown = e => { if (e.key === 'Enter') { this.kw = kw.value.trim(); this.load(); } };
+    card.querySelectorAll('[data-srbind]').forEach(b => b.onclick = () =>
+      this.openBind(this.rows.find(r => r.id === Number(b.dataset.srbind))));
+    card.querySelectorAll('[data-srunbind]').forEach(b => b.onclick = () => {
+      const row = this.rows.find(r => r.id === Number(b.dataset.srunbind));
+      if (!row) return;
+      if (!confirm(`确认解绑「${row['平台商品名称']}」与标准产品的关联？`)) return;
+      this.post('mapping/unbind', { id: row.id })
+        .then(() => { toast('已解绑'); this.load(); })
+        .catch(err => toast(err.message));
+    });
+    this.bindTable(card);
+  },
+
+  productHtml() {
+    const st = this.stats || {};
+    const cols = this.visibleCols();
+    const head = cols.map(c => `<th>${esc(c.name)}</th>`).join('');
+    const body = this.rows.length ? this.rows.map(r => `<tr>
+      <td><input type="checkbox" data-srid="${r.id}" ${this.sel.has(r.id) ? 'checked' : ''}></td>
+      ${cols.map(c => {
+        if (c.name === '标签') {
+          return `<td>${String(r['标签'] || '').split(',').filter(Boolean)
+            .map(t => `<span class="tag" style="margin-right:4px">${esc(t)}</span>`).join('')}</td>`;
+        }
+        return `<td>${esc(r[c.name] == null ? '' : String(r[c.name]))}</td>`;
+      }).join('')}
+      <td class="ops"><button class="btn" data-sredit="${r.id}">编辑</button>
+        <button class="btn" data-srdel="${r.id}">删除</button></td></tr>`).join('')
+      : `<tr><td colspan="${cols.length + 2}"><div class="sr-empty">暂无产品，可点击右上角新增或导入</div></td></tr>`;
+    return `
+      <div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px">
+        ${this.kpi('产品总数', (st.total || 0) + ' 个')}
+        ${this.kpi('当前新品', (st.new || 0) + ' 个')}
+        ${this.kpi('当前招牌', (st.signature || 0) + ' 个')}
+        ${this.kpi('待映射', (st.pendingMap || 0) + ' 条')}
+      </div>
+      <div class="sr-bar">
+        <button class="btn primary" data-sract="add">新增产品</button>
+        <button class="btn" data-sract="tagbulk">批量标签</button>
+        <button class="btn" data-sract="bulkdel">批量删除</button>
+        <button class="btn" data-sract="bulk">批量修改</button>
+        <button class="btn" data-sract="import">导入信息</button>
+        <button class="btn" data-sract="schema">表头修改</button>
+        <span class="grow"></span>
+        ${this.filterSel('分类', '全部分类')}
+        ${this.filterSel('状态', '全部状态')}
+        ${this.filterSel('标签', '全部标签')}
+        ${this.filterSel('销售渠道', '全部渠道')}
+        <input type="search" id="prKw" placeholder="搜索产品名 / 规格 / 编号" value="${esc(this.kw)}">
+        <button class="btn" data-sract="reload">刷新</button>
+      </div>
+      <div class="sr-wrap"><table>
+        <thead><tr><th style="width:36px"><input type="checkbox" id="srAll"></th>${head}
+          <th class="ops" style="width:110px">操作</th></tr></thead>
+        <tbody>${body}</tbody>
+      </table></div>
+      <p class="sr-help">共 ${this.total} 条记录${Object.keys(this.filters.product).length ? '，已按筛选条件过滤' : ''}</p>`;
+  },
+
+  mappingHtml() {
+    const st = this.stats || {};
+    const cols = ['平台', '平台商品名称', '累计销量', '关联状态', '标准产品名称', '标准产品编号', '标准规格', '关联方式'];
+    const body = this.rows.length ? this.rows.map(r => `<tr>
+      ${cols.map(k => `<td>${esc(r[k] == null ? '' : String(r[k]))}</td>`).join('')}
+      <td class="ops"><button class="btn" data-srbind="${r.id}">换绑</button>
+        <button class="btn" data-srunbind="${r.id}">解绑</button></td></tr>`).join('')
+      : `<tr><td colspan="${cols.length + 1}"><div class="sr-empty">暂无平台商品，请先完成商品报表采集后点击「刷新列表」</div></td></tr>`;
+    return `
+      <div class="sr-bar">
+        ${this.filterSel('平台', '全部平台')}
+        <input type="search" id="prKw" placeholder="平台商品名称 / 标准产品" value="${esc(this.kw)}">
+        ${this.filterSel('关联状态', '全部状态')}
+        <button class="btn" data-sract="sync">刷新列表</button>
+        <button class="btn primary" data-sract="autolink">自动关联</button>
+        <span class="grow"></span>
+        <span class="hint" style="margin:0">已关联 ${st.linked || 0} · 未关联 ${st.unlinked || 0}</span>
+      </div>
+      <div class="sr-wrap"><table>
+        <thead><tr>${cols.map(k => `<th>${esc(k)}</th>`).join('')}
+          <th class="ops" style="width:120px">操作</th></tr></thead>
+        <tbody>${body}</tbody>
+      </table></div>
+      <p class="sr-help">平台商品名称来自各平台导出的商品表（去重）；自动关联按名称模糊匹配，可随时换绑或解绑。共 ${this.total} 条。</p>`;
+  },
+
+  action(kind) {
+    if (kind === 'tagbulk') return this.openTagBulk();
+    if (kind === 'bulkdel') {
+      if (!this.sel.size) { toast('请先勾选需要删除的记录'); return; }
+      return this.remove([...this.sel]);
+    }
+    if (kind === 'sync') return this.syncMapping();
+    if (kind === 'autolink') return this.autolink();
+    return Object.getPrototypeOf(this).action.call(this, kind);
+  },
+
+  async syncMapping() {
+    try {
+      toast('正在扫描已导出的商品表…');
+      const d = await this.post('mapping/sync', {});
+      toast(`已同步 ${d.scanned} 个平台商品（新增 ${d.added}）`);
+      this.load();
+    } catch (err) { toast(err.message); }
+  },
+
+  async autolink() {
+    try {
+      const d = await this.post('mapping/autolink', {});
+      toast(`自动关联 ${d.linked} 个，剩余未关联 ${d.unmatched} 个`);
+      this.load();
+    } catch (err) { toast(err.message); }
+  },
+
+  openTagBulk() {
+    if (!this.sel.size) { toast('请先勾选需要修改的记录'); return; }
+    const n = this.sel.size;
+    const col = (this.schema.columns || []).find(c => c.name === '标签') || { options: [] };
+    const picks = (col.options || []).map(o =>
+      `<button type="button" class="sr-chip" data-tagpick="${esc(o)}">${esc(o)}</button>`).join('');
+    const body = `<p class="sr-help" style="margin:0 0 12px">为已选 ${n} 条记录设置标签</p>
+      <div class="sr-f"><label>标签</label><input data-f="标签" placeholder="输入标签或点击下方快捷标签"></div>
+      <div class="sr-tagbar">${picks}<span class="grow"></span>
+        <label class="sr-radio"><input type="radio" name="tagMode" value="append" checked> 追加到已有</label>
+        <label class="sr-radio"><input type="radio" name="tagMode" value="overwrite"> 覆盖已有</label>
+      </div>`;
+    const mask = this.modal('批量标签', body, async m => {
+      const v = (m.querySelector('[data-f="标签"]').value || '').trim();
+      if (!v) throw new Error('请输入标签');
+      const mode = m.querySelector('input[name=tagMode]:checked');
+      await this.post('bulk', { ids: [...this.sel], row: { 标签: v, _tagMode: mode.value } });
+      toast(`已更新 ${n} 条记录`);
+      this.load();
+    }, '保存', true);
+    mask.querySelector('[data-srcfg]').onclick = () => this.openOptionsPanel(mask);
+    this.bindTagPick(mask);
+  },
+
+  async openBind(row) {
+    const d = await fetch('api/store/list?tab=product&limit=2000').then(r => r.json());
+    if (d.error) { toast(d.error); return; }
+    const prods = (d.rows || []).filter(p => (p['标准名称'] || '').trim());
+    if (!prods.length) { toast('请先在「产品信息」中维护标准产品'); return; }
+    const opts = prods.map(p => `<option value="${esc(p['产品编号'] || '')}">
+      ${esc(p['产品编号'] || '')} · ${esc(p['标准名称'])}${p['规格'] ? '（' + esc(p['规格']) + '）' : ''}</option>`).join('');
+    const body = `<p class="sr-help" style="margin:0 0 10px">平台商品：${esc(row['平台'])} · ${esc(row['平台商品名称'])}</p>
+      <div class="sr-f"><label>搜索标准产品</label><input id="prBindKw" placeholder="输入名称筛选"></div>
+      <div class="sr-f" style="margin-top:10px"><label>选择标准产品</label>
+        <select id="prBindSel">${opts}</select></div>`;
+    const mask = this.modal('换绑标准产品', body, async m => {
+      const code = m.querySelector('#prBindSel').value;
+      if (!code) throw new Error('请选择标准产品');
+      await this.post('mapping/bind', { id: row.id, code });
+      toast('已换绑');
+      this.load();
+    });
+    const kw = mask.querySelector('#prBindKw'), sel = mask.querySelector('#prBindSel');
+    kw.oninput = () => {
+      const q = kw.value.trim();
+      [...sel.options].forEach(o => { o.hidden = !!q && !o.text.includes(q); });
+      const first = [...sel.options].find(o => !o.hidden);
+      if (first) sel.value = first.value;
+    };
+  }
+});
+
+/* 基本面分析：店铺分 / 商家评分 两个 TAB */
+function basisTabs() {
+  const TABS = [
+    { k: 'shop', t: '店铺分', chart: 'shopDist', table: 'basisShop', unit: '门店日均店铺分' },
+    { k: 'rate', t: '商家评分', chart: 'rateDist', table: 'basisRate', unit: '店日均商家评分' }
+  ];
+  const cur = TABS[state.basisTab] || TABS[0];
+  const B = (D.basis || {})[cur.k] || { chips: [], indicators: [], avg: 0, rated: 0, pending: 0 };
+  const tabBar = TABS.map((t, i) =>
+    `<button data-basistab="${i}" class="${i === state.basisTab ? 'on' : ''}">${t.t}</button>`).join('');
+  const chip = state.basisChip[cur.k] || 'all';
+  const allRows = ((D.tables || {})[cur.table] || {}).rows || [];
+  const rows = chip === 'all' ? allRows : allRows.filter(r => r.bucket === chip);
+  const chips = (B.chips || []).map(c =>
+    `<button class="chip${chip === c.bucket ? ' on' : ''}" data-basischip="${cur.k}:${c.bucket}">${esc(c.label)}（${c.count}）</button>`).join('');
+
+  const ring = `<svg width="180" height="180" viewBox="0 0 180 180">
+    <circle cx="90" cy="90" r="64" fill="none" stroke="#E7ECF2" stroke-width="14"/>
+    <circle cx="90" cy="90" r="64" fill="none" stroke="#4E8F6E" stroke-width="14" stroke-linecap="round"
+      stroke-dasharray="${(2 * Math.PI * 64).toFixed(1)}"
+      stroke-dashoffset="${(2 * Math.PI * 64 * (1 - Math.min((B.avg || 0) / 5, 1))).toFixed(1)}"
+      transform="rotate(-90 90 90)"/>
+    <text x="90" y="88" text-anchor="middle" font-size="34" font-weight="600" fill="#0E121A">${Number(B.avg || 0).toFixed(2)}</text>
+    <text x="90" y="112" text-anchor="middle" font-size="12" fill="#5D6879">分</text></svg>`;
+
+  const inds = (B.indicators || []).map(x => `<div class="ind">
+      <b>${esc(x.t)}</b>${x.w ? `<i>${esc(x.w)}</i>` : ''}
+      <strong${x.v == null ? ' class="na"' : ''}>${x.v == null ? '待数据' : fmt(x.v, 'num1')}</strong>
+      <span>比前一日 —</span></div>`).join('');
+
+  const size = 20;
+  const pages = Math.max(1, Math.ceil(rows.length / size));
+  const page = Math.min(Math.max(state.panelPage[cur.table] || 1, 1), pages);
+  state.panelPage[cur.table] = page;
+  const view = rows.slice((page - 1) * size, page * size);
+  const scoreCol = cur.k === 'shop' ? '店铺分' : '商家评分';
+  const body = view.length
+    ? view.map(r => `<tr><td>${esc(r.code || '—')}</td><td>${esc(r.store || '—')}</td>
+        <td>${esc(r.city || '—')}</td><td>${fmt(r.score, 'num1')}</td>
+        <td>${esc(r.platform || '—')}</td><td>${esc(r.note || '—')}</td></tr>`).join('')
+    : `<tr><td class="td-empty" colspan="6">当前筛选条件下暂无数据</td></tr>`;
+
+  return `<div class="pg-tabs">${tabBar}</div>
+  <section class="card">
+    <div class="sh"><h2>${cur.k === 'shop' ? '店铺分概览' : '商家评分概览'}</h2></div>
+    <div class="grid2" style="align-items:center">
+      <div style="text-align:center">
+        ${ring}
+        <div class="hint">${cur.unit}（5 分制）</div>
+        <div class="hint">${B.rated} 家评分 · ${B.pending} 家待数据 · 比前一日 —</div>
+      </div>
+      <div>${chartBody({ id: cur.chart, h: 220, kind: 'bar' })}</div>
+    </div>
+    <div class="chips" style="margin-top:12px">${chips}</div>
+  </section>
+  <section class="card">
+    <div class="sh"><h2>指标得分详情</h2></div>
+    <div class="inds">${inds}</div>
+    <p class="hint" style="margin-top:8px">店铺分 12 项细分（质量信息、环境信息、营业时长等）需平台「店铺诊断」报表，当前采集范围未包含，显示“待数据”；`
+      + `商家评分中的口味、包装满意度取自评价报表，复购率、负反馈率等需平台商家评分报表。</p>
+  </section>
+  <section class="card">
+    <div class="sh"><h2>门店明细</h2></div>
+    <div class="tw"><table><thead><tr>
+      <th>门店编码</th><th>门店名称</th><th>城市</th><th>${scoreCol}</th><th>平台</th><th>数据情况</th>
+    </tr></thead><tbody>${body}</tbody></table></div>
+    <div class="pager">
+      <span>每页 ${size} 条 · 共 ${rows.length} 条 · 第 ${page}/${pages} 页</span>
+      <button data-pg="${cur.table}:${page - 1}"${page <= 1 ? ' disabled' : ''}>上一页</button>
+      <button data-pg="${cur.table}:${page + 1}"${page >= pages ? ' disabled' : ''}>下一页</button>
+    </div>
+  </section>`;
+}
+
+/* 评价分析：评价分析 / 评价明细 两个 TAB */
+function customersTabs() {
+  const TABS = [{ t: '评价分析', k: 0 }, { t: '评价明细', k: 1 }];
+  const tabBar = TABS.map(t =>
+    `<button data-revtab="${t.k}" class="${state.revTab === t.k ? 'on' : ''}">${t.t}</button>`).join('');
+  let inner = '';
+  if (state.revTab === 1) {
+    inner = reviewList();
+  } else {
+    const g = (D.tables || {}).badGoods || {};
+    const rows = Array.isArray(g.rows) ? g.rows : [];
+    const size = 20, pages = Math.max(1, Math.ceil(rows.length / size));
+    const page = Math.min(Math.max(state.panelPage.badGoods || 1, 1), pages);
+    state.panelPage.badGoods = page;
+    const view = rows.slice((page - 1) * size, page * size);
+    const body = view.length
+      ? view.map((r, i) => `<tr><td>${(page - 1) * size + i + 1}</td><td>${esc(r.name || '—')}</td>
+          <td>${esc(r.store || '—')}</td><td>${fmt(r.reviews, 'int')}</td>
+          <td>${fmt(r.bad, 'int')}</td><td>${fmt(r.badRate, 'pct')}</td></tr>`).join('')
+      : `<tr><td class="td-empty" colspan="6">暂无数据</td></tr>`;
+    inner = `<section class="card">
+        <div class="sh"><h2>核心指标</h2></div>
+        <div class="kpis">${['reviews', 'badRate', 'goodRate', 'badReviews', 'replyRate'].map(kpiCard).join('')}</div>
+      </section>
+      <section class="card">
+        <div class="sh"><h2>评价趋势</h2></div>
+        ${chartBody({ id: 'reviewTrend', h: 240, kind: 'bar' })}
+      </section>
+      <section class="card">
+        <div class="sh"><h2>商品差评榜单</h2>
+          <div class="acts"><span class="hint">按差评数排序 · 数据来自商品报表的好/差评计数</span></div></div>
+        <div class="tw"><table><thead><tr>
+          <th>#</th><th>商品</th><th>门店</th><th>评价数</th><th>差评数</th><th>差评率</th>
+        </tr></thead><tbody>${body}</tbody></table></div>
+        <div class="pager">
+          <span>每页 ${size} 条 · 共 ${rows.length} 条 · 第 ${page}/${pages} 页</span>
+          <button data-pg="badGoods:${page - 1}"${page <= 1 ? ' disabled' : ''}>上一页</button>
+          <button data-pg="badGoods:${page + 1}"${page >= pages ? ' disabled' : ''}>下一页</button>
+        </div>
+      </section>
+      <section class="card">
+        <div class="sh"><h2>评分与维度</h2></div>
+        <div class="grid2">
+          <div>${chartBody({ id: 'ratingDist', h: 220, kind: 'bar' })}</div>
+          <div>${chartBody({ id: 'dimScore', h: 220, kind: 'bar' })}</div>
+        </div>
+      </section>`;
+  }
+  return `<div class="pg-tabs">${tabBar}</div>${inner}`;
+}
+
+/* 评价明细：筛选 + 卡片列表 + 分页 */
+function reviewList() {
+  const all = ((D.tables || {}).reviews || {}).rows || [];
+  const f = state.revFilter;
+  const rows = all.filter(r => {
+    const rating = r.rating == null ? null : Math.round(r.rating);
+    if (f.star === 'none' && rating !== null) return false;
+    if (f.star !== 'all' && f.star !== 'none' && String(rating) !== f.star) return false;
+    if (f.reply === 'yes' && r.replied !== '是') return false;
+    if (f.reply === 'no' && r.replied !== '否') return false;
+    if (state.revSub === 'pending' && r.replied !== '否') return false;
+    if (f.content === 'has' && r.hasContent !== '是') return false;
+    if (f.content === 'none' && r.hasContent !== '否') return false;
+    if (f.q) {
+      const q = f.q.toLowerCase();
+      const hay = [r.store, r.code, r.content].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  const size = 20, pages = Math.max(1, Math.ceil(rows.length / size));
+  const page = Math.min(Math.max(state.panelPage.revList || 1, 1), pages);
+  state.panelPage.revList = page;
+  const view = rows.slice((page - 1) * size, page * size);
+  const star = n => n == null ? '<span class="hint">未评分</span>'
+    : `<span class="stars">${'★'.repeat(Math.max(0, Math.min(5, n)))}</span>`;
+  const items = view.map(r => `<div class="rv-item">
+      <div class="rv-top">
+        <span class="av">评</span>
+        <span class="rv-store">${esc(r.store || '—')}</span>
+        <span class="rv-meta">${esc(r.time || '')} · ${esc(r.platform || '')} · ${esc(r.code || '—')}</span>
+        <span class="badge">${r.replied === '是' ? '已回复' : '未回复'}</span>
+      </div>
+      <div class="rv-score">综合评分 ${star(r.rating == null ? null : Math.round(r.rating))}
+        口味 ${r.taste == null ? '—' : fmt(r.taste, 'num1')}
+        包装 ${r.pack == null ? '—' : fmt(r.pack, 'num1')}</div>
+      <div class="rv-body">${esc(r.content || '无文字评价')}</div>
+      ${r.reply ? `<div class="rv-reply">商家回复：${esc(r.reply)}</div>` : ''}
+    </div>`).join('') || '<div class="td-empty" style="height:120px">当前筛选条件下暂无评价</div>';
+  const opt = (v, t, cur) => `<option value="${v}"${cur === v ? ' selected' : ''}>${t}</option>`;
+  return `<div class="pg-tabs sm">
+      <button data-revsub="all" class="${state.revSub === 'all' ? 'on' : ''}">全部评价</button>
+      <button data-revsub="pending" class="${state.revSub === 'pending' ? 'on' : ''}">待回复</button>
+    </div>
+    <section class="card">
+      <div class="rv-filters">
+        <label>综合评分</label>
+        <select class="sel" data-revf="star">
+          ${opt('all', '全部', f.star)}${opt('5', '5 分', f.star)}${opt('4', '4 分', f.star)}
+          ${opt('3', '3 分', f.star)}${opt('2', '2 分', f.star)}${opt('1', '1 分', f.star)}
+          ${opt('none', '未评分', f.star)}
+        </select>
+        <label>回复情况</label>
+        <select class="sel" data-revf="reply">
+          ${opt('all', '全部', f.reply)}${opt('no', '未回复', f.reply)}${opt('yes', '已回复', f.reply)}
+        </select>
+        <label>评价内容</label>
+        <select class="sel" data-revf="content">
+          ${opt('all', '全部', f.content)}${opt('has', '有内容', f.content)}${opt('none', '无内容', f.content)}
+        </select>
+        <input id="revQ" class="sel" style="width:220px" placeholder="搜门店、编码或评价内容" value="${esc(f.q)}">
+        <button class="btn primary" data-revsearch="1">查询</button>
+        <span class="hint" style="margin-left:auto">共 ${rows.length} 条评价</span>
+      </div>
+      <div class="rv-list">${items}</div>
+      <div class="pager">
+        <span>每页 ${size} 条 · 共 ${rows.length} 条 · 第 ${page}/${pages} 页</span>
+        <button data-pg="revList:${page - 1}"${page <= 1 ? ' disabled' : ''}>上一页</button>
+        <button data-pg="revList:${page + 1}"${page >= pages ? ' disabled' : ''}>下一页</button>
+      </div>
+    </section>`;
+}
+
+/* 商品销售概览：核心指标 + 销量趋势（可筛选商品）+ 新品明细 + 好/差评榜 + 栏目分析 + 商品明细 */
+function salesOverview() {
+  const T = D.tables || {}, S = D.series || {};
+  const topGood = (T.topGood || {}).rows || [];
+  const topBad = (T.topBad || {}).rows || [];
+  const catRows = (T.categorySales || {}).rows || [];
+  const prodByName = (T.prodByName || {}).rows || [];
+  const newRows = (T.newProducts || {}).rows || [];
+
+  const rankTable = (rows, colThird) => {
+    const body = rows.length
+      ? rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name || '—')}${r.mapped === false ? ' <span class="tag tag-unmap">未映射</span>' : ''}</td>
+          <td>${fmt(r.count, 'int')}</td>
+          <td>${fmt(r.rate, 'pct')}</td><td>${fmt(r.reviews, 'int')}</td></tr>`).join('')
+      : `<tr><td class="td-empty" colspan="5">暂无数据</td></tr>`;
+    return `<div class="tw"><table><thead><tr>
+      <th>排名</th><th>商品</th><th>${colThird}</th><th>占比</th><th>评价数</th>
+    </tr></thead><tbody>${body}</tbody></table></div>`;
+  };
+
+  /* 1. 核心指标 */
+  const kpis = `<section class="card"><div class="sh"><h2>核心指标</h2></div>
+    <div class="kpis c4">${['skuActive', 'productSales', 'productGmv', 'unitPrice'].map(kpiCard).join('')}</div></section>`;
+
+  /* 2. 商品销售趋势：下拉多选商品，默认全选，堆叠柱状图 */
+  const daily = S.prodDaily || [];
+  const drinkDaily = daily.filter(d => d.category !== '其他');
+  const sel = state.prodTrendSel;
+  if (!state.prodTrendInited) {
+    drinkDaily.forEach(d => sel.add(d.name));
+    state.prodTrendInited = true;
+  }
+  const picked = drinkDaily.filter(d => sel.has(d.name));
+  const allSelected = drinkDaily.length > 0 && picked.length === drinkDaily.length;
+  const dropOpen = state.prodTrendOpen;
+  const checks = drinkDaily.map(d => {
+    const on = sel.has(d.name);
+    return `<label class="prod-check"><input type="checkbox" data-prodcheck="${esc(d.name)}"${on ? ' checked' : ''}/><span>${esc(d.name)}${d.mapped === false ? ' <span class="tag tag-unmap">未映射</span>' : ''}</span></label>`;
+  }).join('');
+  const drop = `<div class="prod-dropdown${dropOpen ? ' open' : ''}">
+    <button class="btn btn-ghost prod-drop-btn" data-proddrop>
+      商品筛选：${allSelected ? '全选' : `已选 ${picked.length}/${drinkDaily.length}`} ▾
+    </button>
+    ${dropOpen ? `<div class="prod-drop-panel">
+      <div class="prod-drop-actions">
+        <button class="btn btn-ghost" data-prodall="1">全选</button>
+        <button class="btn btn-ghost" data-prodall="0">清空</button>
+      </div>
+      <div class="prod-drop-list">${checks || '<span class="hint" style="padding:8px">暂无可选商品</span>'}</div>
+    </div>` : ''}</div>`;
+  const trendSvg = (() => {
+    if (!picked.length) return `<div class="chart-ph" style="--h:280px"><b>未选择商品</b><span>请在下拉中选择商品查看趋势</span></div>`;
+    const list = picked.map((d, i) => ({ name: d.name, color: PIE_COLORS[i % PIE_COLORS.length], pts: d.pts }));
+    return (list.length && list[0].pts.length) ? svgStackedBar(list, 280)
+      : `<div class="chart-ph" style="--h:280px"><b>暂无数据</b></div>`;
+  })();
+  const trend = `<section class="card">
+    <div class="sh"><h2>商品销售趋势</h2>
+      <div class="acts"><span class="hint">默认全选商品，堆叠展示每日销量构成；可在下拉中调整商品</span></div></div>
+    ${drop}
+    ${trendSvg}</section>`;
+
+  /* 3. 新品明细 */
+  const newBody = newRows.length
+    ? newRows.map((r, i) => `<tr><td>${i + 1}</td>
+        <td>${esc(r.name)}${r.mapped === false ? ' <span class="tag tag-unmap">未映射</span>' : ''}<span class="tag tag-new">新品</span></td>
+        <td>${esc(r.category)}</td><td>${fmt(r.stores, 'int')}</td>
+        <td>${fmt(r.sales, 'int')}</td><td>${fmt(r.gmv, 'money')}</td>
+        <td>${fmt(r.aov, 'money')}</td><td>${fmt(r.share, 'pct')}</td></tr>`).join('')
+    : `<tr><td class="td-empty" colspan="8">暂无新品数据</td></tr>`;
+  const newProd = `<section class="card">
+    <div class="sh"><h2>新品明细</h2><span class="hint">原始报表无新品字段，以下为按商品名称稳定打标的演示数据</span></div>
+    <div class="tw"><table><thead><tr>
+      <th>#</th><th>商品</th><th>栏目</th><th>覆盖门店</th><th>销量</th><th>销售额</th><th>件单价</th><th>销售额占比</th>
+    </tr></thead><tbody>${newBody}</tbody></table></div></section>`;
+
+  /* 4. 商品榜单：左好评前 10 / 右差评前 10 */
+  const rank = `<section class="card"><div class="sh"><h2>商品榜单</h2></div>
+    <div class="grid2" style="align-items:start">
+      <div><div class="panel-sub">好评榜 Top 10</div>${rankTable(topGood, '好评数')}</div>
+      <div><div class="panel-sub">差评榜 Top 10</div>${rankTable(topBad, '差评数')}</div>
+    </div></section>`;
+
+  /* 5. 商品栏目分析：左饼图占比 / 右条形图 */
+  const catSeries = S.categorySales || [];
+  const catAnalyze = `<section class="card"><div class="sh"><h2>商品栏目分析</h2>
+    <span class="hint">栏目优先取产品信息维护的分类，未关联商品按名称关键词归类；商品名称以产品信息维护的标准名称为准，未关联商品暂显示平台原名</span></div>
+    <div class="grid2" style="align-items:start">
+      <div><div class="panel-sub">栏目销量占比</div>${catSeries.length ? svgPie(catSeries, 260) : `<div class="chart-ph" style="--h:260px"><b>暂无数据</b></div>`}</div>
+      <div><div class="panel-sub">栏目销量</div>${catSeries.length ? svgHBar(catSeries, 260) : `<div class="chart-ph" style="--h:260px"><b>暂无数据</b></div>`}</div>
+    </div></section>`;
+
+  /* 6. 商品销售明细：先展示栏目，点击栏目展开对应商品 */
+  const open = state.prodCatOpen;
+  const detBody = catRows.length ? catRows.map(cat => {
+    const isOpen = open.has(cat.category);
+    const items = prodByName.filter(r => r.category === cat.category);
+    const subs = items.map((r, i) => `<tr class="cat-sub">
+      <td></td><td>${i + 1}</td>
+      <td>${esc(r.name)}${r.mapped === false ? ' <span class="tag tag-unmap">未映射</span>' : ''}${r.isNew ? '<span class="tag tag-new">新品</span>' : ''}</td>
+      <td>${fmt(r.stores, 'int')}</td><td>${fmt(r.sales, 'int')}</td>
+      <td>${fmt(r.gmv, 'money')}</td><td>${fmt(r.aov, 'money')}</td>
+      <td>${fmt(r.share, 'pct')}</td>
+      <td>${fmt(r.goodRate, 'pct')}</td><td>${fmt(r.badRate, 'pct')}</td></tr>`).join('');
+    return `<tr class="cat-row" data-catrow="${esc(cat.category)}">
+      <td><span class="cat-caret">${isOpen ? '▾' : '▸'}</span></td>
+      <td colspan="2"><b>${esc(cat.category)}</b> <span class="hint">${fmt(cat.sku, 'int')} 个商品</span></td>
+      <td>${fmt(cat.sku, 'int')}</td><td>${fmt(cat.sales, 'int')}</td>
+      <td>${fmt(cat.gmv, 'money')}</td><td>—</td>
+      <td>${fmt(cat.share, 'pct')}</td><td>—</td><td>—</td></tr>
+      ${isOpen ? subs : ''}`;
+  }).join('') : `<tr><td class="td-empty" colspan="10">暂无数据</td></tr>`;
+  const detail = `<section class="card"><div class="sh"><h2>商品销售明细</h2>
+    <span class="hint">点击栏目行展开该栏目下的商品（销量为跨门店合计）；商品名称以产品信息维护的标准名称为准，标注「未映射」的商品建议在产品信息维护页补全映射</span></div>
+    <div class="tw"><table><thead><tr>
+      <th style="width:30px"></th><th style="width:40px">#</th><th>栏目 / 商品</th><th>门店数</th><th>销量</th><th>销售额</th><th>件单价</th><th>占比</th><th>好评率</th><th>差评率</th>
+    </tr></thead><tbody>${detBody}</tbody></table></div></section>`;
+
+  return kpis + trend + newProd + rank + catAnalyze + detail;
+}
+
+function renderPage() {
+  const p = PAGES[state.view] || {};
+  let html = '';
+  if (p.custom) html += p.custom();
+  if (p.kpis && p.kpis.length) {
+    html += `<section class="card">
+      <div class="sh"><h2>核心指标</h2>
+        <div class="acts"><select class="sel" data-kpidelta>
+          <option value="1"${state.showDelta !== false ? ' selected' : ''}>显示环比数据</option>
+          <option value="0"${state.showDelta === false ? ' selected' : ''}>隐藏环比数据</option>
+        </select></div></div>
+      <div class="kpis${p.kpiCols === 4 ? ' c4' : ''}${state.showDelta === false ? ' no-delta' : ''}">${p.kpis.map(kpiCard).join('')}</div>
+      ${p.kpisNote ? `<p class="hint" style="margin-top:10px">${esc(p.kpisNote)}</p>` : ''}</section>`;
+  }
+  if (p.compare) html += compareCard();
+  (p.charts || []).forEach(c => html += chartCard(c));
+  (p.panels || []).forEach(x => html += panelCard(x));
+  (p.tables || []).forEach(t => html += tableCard(t));
+  if (!html) {
+    html = `<section class="card"><div class="chart-ph" style="--h:260px"><b>页面待配置</b>
+      <span>在 PAGES.${esc(state.view)} 中补充指标、图表或表格</span></div></section>`;
+  }
+  return html;
+}
+
+function renderFoot() {
+  const plats = PLATS.map(p => p.name).join(' / ') || '未配置平台';
+  const mp = (D.meta || {}).mapping || {};
+  const mappingText = mp.relationStores != null
+    ? `统一编码：已匹配 ${fmt(mp.matchedUnifiedStores, 'int')} 家 · 待匹配 ${fmt(mp.unmatchedStores, 'int')} 个平台门店（未匹配数据仍保留）<br>` : '';
+  $('#foot').innerHTML =
+    `数据来源：平台导出原表（自动采集 exporter/downloads + 人工上传 data/raw）→ build_data.py 汇总，本页只读<br>` +
+    `${esc(D.brand || '未命名品牌')} · ${esc(plats)} · 口径：日期取订单/账单日期，金额为订单收入（不含平台服务费）<br>` +
+    mappingText + `缺失指标一律留空标注，未估算、未补造 · 生成于 ${esc(D.generatedAt || '—')}`;
+}
+
+function render() {
+  D = pageUsesFilters() ? (state.pageData[state.view] || BASE_DATA) : BASE_DATA;
+  renderNav();
+  const p = PAGES[state.view] || {};
+  $('#pageTitle').textContent = TITLES[state.view] || '经营概览';
+  let platform = [], s = (D.range || {}).start || '', e = (D.range || {}).end || '';
+  if (pageUsesFilters()) {
+    const f = pageFilter();
+    platform = f.platform; s = f.start; e = f.end;
+  }
+  const plat = !platform.length ? '全部平台'
+    : platform.map(key => (PLATS.find(x => x.key === key) || {}).name || key).join(',');
+  const range = (s && e) ? `${s} ~ ${e}` : s ? `${s} 起` : e ? `截至 ${e}` : '未选择日期';
+  $('#pageSub').textContent = [D.brand, plat, range, p.sub].filter(Boolean).join(' · ');
+  $('#pageFilters').innerHTML = pageFilterBar();
+  $('#view').innerHTML = renderPage();
+  if (state.view === 'storeRel') SR.mount();
+  if (state.view === 'prodInfo') PR.mount();
+  document.querySelectorAll('#metricTabs button').forEach(b => {
+    b.onclick = () => { state.metricTab = b.textContent; render(); };
+  });
+  document.querySelectorAll('#view .sh .seg button').forEach(b => {
+    b.onclick = () => {
+      b.parentNode.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+    };
+  });
+  renderFoot();
+  const dm = $('#dataMgr');
+  if (dm) dm.innerHTML = (state.view === 'aiquery' && CS.tab === 'upload') ? dataMgrCard() : '';
+}
+
+/* ============================================================
+ * 7.5 取数工作台（本机采集）
+ * ============================================================ */
+const REPORT_LISTS = {
+  meituan: [
+    ['门店', 'business'], ['订单', 'orders'], ['商品', 'goods'], ['评价', 'review_traffic'],
+    ['效果数据-标准推广', 'effect_std'], ['效果数据-一站推广', 'effect_uni'],
+    ['品牌数据-标准推广', 'brand_std'], ['品牌数据-一站推广', 'brand_uni']
+  ],
+  eleme: [['门店下载', 'store'], ['订单下载', 'orders'], ['商品下载', 'goods'], ['评价下载', 'review'],
+    ['商家成长', 'growth'], ['推广数据表', 'promo']],
+  jd: [['门店日报', 'business'], ['订单明细', 'orders'], ['商品数据', 'goods'],
+    ['评价明细', 'review'], ['店铺评分', 'store_score']],
+  qimai: [['自助营业取数', 'business'], ['自助商品取数', 'goods']]
+};
+const CHANNEL_NAME = { meituan: '美团外卖', eleme: '饿了么', jd: '京东秒送', qimai: '企迈' };
+const TASK_STATUS = {
+  running: ['进行中', 'color:#B26A00'],
+  success: ['成功', 'color:var(--up)'],
+  partial: ['部分成功', 'color:#B26A00'],
+  failed: ['失败', 'color:var(--down)']
+};
+let COLLECT = null;
+let SERVER_OK = null;
+let pollTimer = null;
+const CS = { tab: 'platform', sel: {}, start: '', end: '', plats: null };
+const PLAT_FILTER = [['meituan', '美团外卖'], ['eleme', '饿了么'], ['jd', '京东外卖'], ['qimai', '企迈']];
+/* 自动取数计划（SCH：schedule state） */
+const SCH = { loaded: false, loading: false, data: null, err: '', open: {} };
+const GS = {
+  loaded: false, loading: false, data: null, err: '',
+  start: '', end: '', platform: 'all', report: 'all', type: 'all',
+  sel: new Set(), page: 1, size: 20
+};
+
+function fallbackStatus() {
+  const plats = PLATS.map(p => ({
+    key: p.key, name: p.short, channel: CHANNEL_NAME[p.key] || p.name, color: p.color,
+    authorized: p.key === 'meituan', lastLogin: '', lastCollect: '', lastResult: '',
+    reports: (REPORT_LISTS[p.key] || []).map(([t, k]) => ({ t, key: k }))
+  }));
+  plats.push({
+    key: 'qimai', name: '企迈', channel: '企迈全渠道', color: '#00B578', uploadOnly: true,
+    authorized: false, lastLogin: '', lastCollect: '', lastResult: '',
+    reports: [{ t: '自动营业-营业日报', key: null }, { t: '订单导出', key: null }]
+  });
+  return { generatedAt: '—', tasks: [], platforms: plats };
+}
+
+function loadCollect(notify) {
+  fetch('api/status', { cache: 'no-store' })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(d => {
+      COLLECT = d; SERVER_OK = true;
+      if (notify) toast('状态已刷新');
+      if (state.view === 'aiquery') render();
+    })
+    .catch(() => {
+      SERVER_OK = false;
+      if (!COLLECT) COLLECT = fallbackStatus();
+      if (state.view === 'aiquery') render();
+    });
+}
+
+function selOf(p) {
+  if (!CS.sel[p.key]) {
+    CS.sel[p.key] = new Set((p.reports || []).filter(r => r.key).map(r => r.key));
+  }
+  return CS.sel[p.key];
+}
+
+function collectPage() {
+  if (!COLLECT) { COLLECT = fallbackStatus(); loadCollect(false); }
+  const tab = CS.tab;
+  let html = `<div class="tabbar" id="collectTabs">
+    <button class="${tab === 'platform' ? 'on' : ''}" data-ctab="platform">平台取数工作台</button>
+    <button class="${tab === 'tasks' ? 'on' : ''}" data-ctab="tasks">自动取数任务</button>
+    <button class="${tab === 'upload' ? 'on' : ''}" data-ctab="upload">人工上传</button>
+  </div>`;
+  if (tab === 'tasks') return html + tasksTab();
+  if (tab === 'upload') return html + uploadTab();
+  return html + platformTab();
+}
+
+function platformTab() {
+  const banner = SERVER_OK === false
+    ? `<div class="banner">未连接本机取数服务，当前为只读状态。启动：<b>python dashboard/server.py</b>，再访问 http://127.0.0.1:8788/index.html</div>`
+    : '';
+  const plats = COLLECT.platforms || [];
+  if (!CS.start) {
+    const d = isoLocal(new Date(Date.now() - 864e5));
+    CS.start = d; CS.end = d;
+  }
+  const platChecks = PLAT_FILTER.map(([k, label]) => {
+    const name = (plats.find(p => p.key === k) || {}).name || label;
+    const on = !CS.plats || CS.plats.has(k);
+    return `<label class="chk"><input type="checkbox" data-cpf="${k}" ${on ? 'checked' : ''}>${esc(name)}</label>`;
+  }).join('');
+  const visible = CS.plats ? plats.filter(p => CS.plats.has(p.key)) : plats;
+  const grid = visible.length
+    ? `<div class="plat-grid">${visible.map(platCard).join('')}</div>`
+    : `<div class="hint">未选择平台，请在上方平台筛选中至少勾选一个。</div>`;
+  return `${banner}
+  <div class="plain">
+    ${gapPanel()}
+    <div class="sh"><h2>商家账号授权与采集方式配置</h2>
+      <div class="acts"><button class="btn" data-cact="refresh">刷新</button></div></div>
+    <div class="wf-bar">
+      <div class="wf-item"><span>采集日期</span>
+        <input type="date" data-cf="start" value="${esc(CS.start)}">
+        <span class="wf-sep">至</span>
+        <input type="date" data-cf="end" value="${esc(CS.end)}">
+      </div>
+      <div class="wf-item"><span>平台</span>${platChecks}
+        <span class="wf-all"><a data-cpfact="all">全部</a><a data-cpfact="none">清空</a></span>
+      </div>
+      <div class="wf-tip">采集日期作用于下方各平台「立即采集」</div>
+    </div>
+    ${grid}
+    <div class="hint">采集器在本机运行，首次需执行 python -m playwright install chromium；登录由你在弹出的窗口手动完成，不保存密码。</div>
+  </div>
+  ${logPanel()}`;
+}
+
+function platCard(p) {
+  const sel = p.uploadOnly ? new Set() : selOf(p);
+  const reports = p.reports || [];
+  const paused = !!p.paused;
+  const tag = p.uploadOnly ? '<span class="pc-tag off">需上传</span>'
+    : paused ? '<span class="pc-tag warn">已暂停</span>'
+    : p.authorized ? '<span class="pc-tag ok">已授权</span>'
+    : '<span class="pc-tag warn">待授权</span>';
+  const items = reports.map(r => {
+    const on = r.key && sel.has(r.key);
+    return `<label class="chk ${r.key ? '' : 'dis'}" title="${r.key ? '' : '该报表尚未接入导出'}">
+      <input type="checkbox" data-p="${p.key}" data-r="${r.key || ''}" ${on ? 'checked' : ''} ${r.key ? '' : 'disabled'}>
+      ${esc(r.t)}</label>`;
+  }).join('');
+  const last = p.lastCollect || '—';
+  const canCollect = !p.uploadOnly && !paused && reports.some(r => r.key);
+  const note = paused ? '已暂停采集，恢复后可继续取数' : (p.lastResult || '暂无采集记录');
+  return `<div class="plat-card">
+    <div class="pc-head">
+      <div class="pc-logo" style="background:${p.color}">${esc(p.name.slice(0, 1))}</div>
+      <div class="pc-title"><b>${esc(p.name)}</b>${p.account ? `<em class="pc-acct" title="当前登录账号">${esc(p.account)}</em>` : ''}<span>— ${esc(p.channel)}</span></div>
+      ${tag}
+    </div>
+    <div class="pc-meta">
+      <div>采集方式<b>${p.uploadOnly ? '报表文件导入' : '浏览器自动抓取'}</b></div>
+      <div>最近登录<b>${esc(p.lastLogin || '—')}</b></div>
+      <div>最近采集<b>${esc(last)}</b></div>
+    </div>
+    <div class="pc-note">${esc(note)}</div>
+    <div class="pc-acts">
+      <button class="btn" data-cact="auth" data-p="${p.key}" ${p.uploadOnly || paused ? 'disabled' : ''}>重新授权</button>
+      <button class="btn" data-cact="pause" data-p="${p.key}" ${p.uploadOnly ? 'disabled' : ''}>${paused ? '恢复采集' : '暂停采集'}</button>
+      <button class="btn primary" data-cact="collect" data-p="${p.key}" ${canCollect ? '' : 'disabled'}>立即采集</button>
+      <button class="btn ghost-danger" data-cact="disconnect" data-p="${p.key}" ${p.uploadOnly || !p.authorized ? 'disabled' : ''}>断开授权</button>
+    </div>
+    <div class="pc-reports">
+      <div class="pr-head">可采集表 <span data-count="${p.key}">(${sel.size}/${reports.length})</span>
+        <div class="pr-all"><a data-cact="all" data-p="${p.key}">全选</a><a data-cact="none" data-p="${p.key}">全不选</a></div>
+      </div>
+      <div class="chk-grid">${items}</div>
+    </div>
+  </div>`;
+}
+
+/* ---------- 数据缺口提醒 ---------- */
+const GAP_PLATFORMS = [['meituan', '美团外卖'], ['eleme', '饿了么'], ['jd', '京东外卖']];
+
+function gapKey(g) { return `${g.platform}|${g.report}|${g.date}`; }
+
+function gapReports() {
+  const out = [];
+  GAP_PLATFORMS.forEach(([k, n]) => {
+    if (GS.platform !== 'all' && GS.platform !== k) return;
+    (REPORT_LISTS[k] || []).forEach(([t, key]) => { if (key) out.push([key, `${n} · ${t}`]); });
+  });
+  return out;
+}
+
+function gapRows() {
+  const d = GS.data;
+  if (!d) return [];
+  return (d.gaps || []).filter(g => GS.type === 'all' || g.type === GS.type);
+}
+
+function loadGaps() {
+  if (GS.loading) return;
+  GS.loading = true;
+  const q = new URLSearchParams();
+  if (GS.start) q.set('start', GS.start);
+  if (GS.end) q.set('end', GS.end);
+  q.set('platform', GS.platform);
+  q.set('report', GS.report);
+  fetch('api/gaps?' + q.toString(), { cache: 'no-store' })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(d => {
+      GS.data = d; GS.start = d.start; GS.end = d.end; GS.err = '';
+      GS.sel.clear(); GS.page = 1;
+    })
+    .catch(() => { GS.err = '未连接本机取数服务，缺口检查暂不可用'; })
+    .finally(() => {
+      GS.loading = false; GS.loaded = true;
+      if (state.view === 'aiquery' && CS.tab === 'platform') render();
+    });
+}
+
+function gapPanel() {
+  if (!GS.loaded && !GS.loading) loadGaps();
+  const d = GS.data;
+  const rows = gapRows();
+  const pages = Math.max(1, Math.ceil(rows.length / GS.size));
+  if (GS.page > pages) GS.page = pages;
+  const pageRows = rows.slice((GS.page - 1) * GS.size, GS.page * GS.size);
+  const sum = d
+    ? `${esc(d.start)} 至 ${esc(d.end)}：共 <b>${d.total}</b> 项，缺口 <b>${rows.length}</b> 项。检查时间：${esc(d.checkedAt)}`
+    : (GS.loading ? '正在核对已导出数据…' : (GS.err || '尚未检查'));
+  const repOpts = [['all', '全部报表']].concat(gapReports())
+    .map(([k, t]) => `<option value="${k}" ${GS.report === k ? 'selected' : ''}>${esc(t)}</option>`).join('');
+  const platOpts = [['all', '全部平台']].concat(GAP_PLATFORMS)
+    .map(([k, t]) => `<option value="${k}" ${GS.platform === k ? 'selected' : ''}>${esc(t)}</option>`).join('');
+  const list = pageRows.length ? pageRows.map(g => `<tr>
+      <td class="c"><input type="checkbox" data-gk="${gapKey(g)}" ${GS.sel.has(gapKey(g)) ? 'checked' : ''}></td>
+      <td>${esc(nameOf(g.platform))}</td><td>${esc(g.reportName)}</td>
+      <td>${esc(g.date)}</td><td>${esc(g.type)}</td></tr>`).join('')
+    : `<tr><td class="gap-empty" colspan="5">${GS.loading ? '检查中…' : (GS.err || '没有缺口，数据已覆盖所选范围')}</td></tr>`;
+  return `<section class="gap-card">
+    <div class="sh"><h2>数据缺口提醒</h2>
+      <div class="acts"><button class="btn" data-gact="recheck">重新检查缺口</button></div></div>
+    <div class="gap-desc">按「平台 × 报表 × 日期」核对本机已导出的 CSV，列出缺失的日期项。补数会按平台与报表生成采集任务，完成后同步更新看板。</div>
+    <div class="gap-sum">${sum}</div>
+    ${renderAvail()}
+    <div class="gap-filter">
+      <label>开始日期<input type="date" data-gf="start" value="${esc(GS.start)}"></label>
+      <label>结束日期<input type="date" data-gf="end" value="${esc(GS.end)}"></label>
+      <label>平台<select data-gf="platform">${platOpts}</select></label>
+      <label>报表<select data-gf="report">${repOpts}</select></label>
+      <label>缺口类型<select data-gf="type">
+        <option value="all" ${GS.type === 'all' ? 'selected' : ''}>全部类型</option>
+        <option value="缺文件" ${GS.type === '缺文件' ? 'selected' : ''}>缺文件</option></select></label>
+      <button class="btn" data-gact="apply">查询</button>
+    </div>
+    <div class="gap-selbar">
+      <label class="chk"><input type="checkbox" data-gact="all" ${rows.length && GS.sel.size === rows.length ? 'checked' : ''}>全选</label>
+      <a data-gact="none">取消全选</a>
+      <span class="cnt">已选 ${GS.sel.size} 项 / 共 ${rows.length} 项</span>
+    </div>
+    <div class="gap-list"><table>
+      <thead><tr><th class="c"></th><th>平台</th><th>报表</th><th>日期</th><th>缺口类型</th></tr></thead>
+      <tbody>${list}</tbody></table></div>
+    <div class="pager">
+      <button data-gact="prev" ${GS.page <= 1 ? 'disabled' : ''}>上一页</button>
+      <span>第 ${GS.page} / ${pages} 页</span>
+      <button data-gact="next" ${GS.page >= pages ? 'disabled' : ''}>下一页</button>
+    </div>
+    <div class="gap-acts">
+      <button class="btn primary" data-gact="fill" ${GS.sel.size ? '' : 'disabled'}>补齐已选缺口（可同步取数更新看板）</button>
+      <button class="btn" data-gact="update">一键更新看板</button>
+    </div>
+    <div class="note">缺口口径：仅有已接入导出的报表参与核对；未接入的报表不在此处列出。</div>
+  </section>`;
+}
+
+/* ---------- 取数日志 ---------- */
+function reportLabel(platform, key) {
+  const p = ((COLLECT && COLLECT.platforms) || []).find(x => x.key === platform);
+  const hit = p && (p.reports || []).find(r => r.key === key);
+  return hit ? hit.t : key;
+}
+
+function taskBrief(t) {
+  const rr = t.reportResults || [];
+  const range = `${t.start}~${t.end}`;
+  if (!rr.length) {
+    return [((t.reports || []).join('、')), range, t.message].filter(Boolean).join(' · ');
+  }
+  const ok = rr.filter(r => r.status === 'success');
+  const bad = rr.filter(r => r.status !== 'success');
+  const parts = [];
+  if (ok.length) parts.push(`成功 ${ok.length} 项：${ok.map(r => reportLabel(t.platform, r.report)).join('、')}`);
+  if (bad.length) parts.push(bad.map(r => `${reportLabel(t.platform, r.report)}：${r.message || '未成功'}`).join('；'));
+  return [range, parts.join(' · ')].filter(Boolean).join(' · ');
+}
+
+function logPanel() {
+  const tasks = (COLLECT && COLLECT.tasks) || [];
+  const rows = tasks.slice(0, 8).map(t => {
+    const st = TASK_STATUS[t.status] || [t.status, ''];
+    return `<div class="log-row">
+      <span class="log-t">${esc(String(t.createdAt || '').slice(5, 16))}</span>
+      <span class="log-p">${esc(nameOf(t.platform))}</span>
+      <span class="log-m">${esc(taskBrief(t))}</span>
+      <span class="log-s" style="${st[1]}">${esc(st[0])}</span></div>`;
+  }).join('');
+  return `<section class="log-card">
+    <div class="sh"><h2>取数日志</h2><p>最近 8 次取数的完成情况与报错</p>
+      <div class="acts"><button class="btn" data-cact="refreshlog">刷新日志</button></div></div>
+    <div class="log">${rows || '<div class="log-empty">暂无取数记录 · 在平台卡片点击「立即采集」</div>'}</div>
+  </section>`;
+}
+
+function tasksTab() {
+  if (!SCH.loaded && !SCH.loading) loadSchedule(false);
+  const d = SCH.data;
+  if (!d) {
+    return `<section class="card"><div class="sh"><h2>计划设置</h2></div>
+      <div class="hint">${SCH.err || '正在读取自动取数计划…'}</div></section>`;
+  }
+  const plans = d.plans || {};
+  const prog = d.progress || {};
+  const times = d.times || [];
+  const reportDefs = d.reports || {};
+  const PLAT_ORDER = ['meituan', 'eleme', 'jd', 'qimai'];
+  const PLAT_COLOR = { meituan: '#FFC300', eleme: '#0085FF', jd: '#E23A32', qimai: '#00B578' };
+  const active = PLAT_ORDER.filter(k => plans[k]);
+  const anyEnabled = active.some(k => plans[k].enabled);
+  const rows = active.map(k => {
+    const plan = plans[k];
+    const names = (reportDefs[k] || []).filter(([, key]) => key);
+    const picked = names.filter(([, key]) => (plan.reports || []).includes(key));
+    const pr = prog[k] || {};
+    const opts = times.map(t => `<option value="${t}" ${plan.time === t ? 'selected' : ''}>${t}</option>`).join('');
+    const boxes = names.map(([t, key]) => `<label><input type="checkbox" data-schrep="${k}" value="${key}"
+        ${(plan.reports || []).includes(key) ? 'checked' : ''}>${esc(t)}</label>`).join('');
+    const list = picked.map(([t]) => esc(t)).join(' ') || '未选择报表';
+    return `<div class="sched-row">
+      <div class="sr-plat">
+        <span class="pc-logo" style="background:${PLAT_COLOR[k] || '#8A94A6'}">${esc(nameOf(k).slice(0, 1))}</span>
+        <b>${esc(nameOf(k))}自动抓取</b>
+        <span class="tag" style="${plan.enabled ? 'color:var(--up)' : 'color:var(--ink2)'}">${plan.enabled ? '已启用' : '未启用'}</span>
+        <span class="sr-cron">日 <select data-schtime="${k}">${opts}</select></span>
+      </div>
+      <div class="sr-reports">
+        <details class="msel"><summary data-msum="${k}">${esc(CHANNEL_NAME[k] || nameOf(k))} · ${list}</summary>
+          <div class="msel-body">${boxes}</div></details>
+        <span class="sr-sub">日 · 同时更新看板</span>
+      </div>
+      <div class="sr-time">
+        <span>下次 ${esc(pr.nextRun || '—')}</span>
+        <span>最近执行 ${esc(plan.lastRunAt || '—')}</span>
+      </div>
+      <div class="sr-acts">
+        <span class="tag">已登记</span>
+        <button class="btn" data-cact="runtask" data-p="${k}">手动触发</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  const progBlocks = Object.keys(prog).map(k => {
+    const p = prog[k];
+    const allDone = p.total > 0 && p.done === p.total;
+    const pct = p.total ? Math.round(p.done / p.total * 100) : 0;
+    const open = SCH.open[k] !== false;
+    const items = (p.items || []).map(it => {
+      const ok = it.status === '已完成';
+      const sub = ok ? ((it.files || []).join('、') || it.taskId || '—')
+                     : (it.message || (it.status === '进行中' ? '采集进行中…' : '未成功，原因未记录'));
+      return `<div class="prog-item">
+        <div class="pi-h"><b>${esc(it.name)}</b> · <span>${esc(it.date || '—')}</span>
+          <span class="tag" style="${ok ? 'color:var(--up)' : 'color:var(--ink2)'}">${esc(it.status)}</span></div>
+        <div class="pi-s">${esc(sub)}</div>
+      </div>`;
+    }).join('');
+    const latest = p.latest || {};
+    return `<div class="prog">
+      <div class="prog-head"><b>${esc(p.name)}</b>
+        <span class="tag" style="${p.enabled ? 'color:var(--up)' : 'color:var(--ink2)'}">${p.enabled ? '已启用' : '已停用'}</span>
+        <div class="bar"><i style="width:${pct}%"></i></div>
+        <span class="pct">${p.done}/${p.total} · ${allDone ? '已完成' : (p.done ? '进行中' : '待执行')}</span>
+        <span class="acts"><a data-sact="toggle" data-p="${k}">${open ? '收起' : '展开'}</a></span></div>
+      <div class="prog-meta">${p.window ? `近 7 天（${esc(p.window.from)} ~ ${esc(p.window.to)}） · ` : ''}数据日期 ${esc(latest.start || '—')} 至 ${esc(latest.end || '—')} · 计划 ${esc(p.time || '—')} · 最近执行 ${esc(p.lastRunAt || '—')}${p.lastError ? ' · 错误：' + esc(p.lastError) : ''}</div>
+      ${open ? `<div class="prog-items">${items || '<div class="prog-meta">暂无执行记录</div>'}</div>` : ''}
+    </div>`;
+  }).join('');
+
+  return `<section class="card sched-card">
+    <div class="sh"><h2>计划设置</h2>
+      <p>自动抓取，每天/每周/每月执行。保存后关闭网页仍会运行（电脑关机需登录）</p></div>
+    <div class="sched-master">
+      <label class="sw"><input type="checkbox" data-schall ${anyEnabled ? 'checked' : ''}>${anyEnabled ? '已开启' : '未开启'}</label>
+      <span>启用自动取数调度（当前运行状态：${SERVER_OK === false ? '服务未连接' : '运行中'}）</span>
+    </div>
+    <div class="sched-rows">${rows || '<div class="hint">暂无平台计划</div>'}</div>
+    <div class="sched-foot">
+      <button class="btn primary" data-cact="runall">立即执行一次完整取数</button>
+      <button class="btn" data-cact="refreshsched">刷新状态</button>
+    </div>
+  </section>
+  <section class="card">
+    <div class="sh"><h2>采集进度</h2><p>按最近一次任务统计各平台每张表的完成情况</p></div>
+    ${progBlocks || '<div class="hint">暂无进度数据</div>'}
+  </section>`;
+}
+
+function loadSchedule(notify) {
+  SCH.loading = true;
+  fetch('api/schedule', { cache: 'no-store' })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(d => {
+      SCH.data = d; SCH.loaded = true; SCH.loading = false; SCH.err = '';
+      if (notify) toast('计划已刷新');
+      if (state.view === 'aiquery' && CS.tab === 'tasks') render();
+    })
+    .catch(() => {
+      SCH.loading = false; SCH.err = '未连接本机取数服务';
+      if (state.view === 'aiquery' && CS.tab === 'tasks') render();
+    });
+}
+
+function saveSchedule(payload, done) {
+  fetch('api/schedule', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).then(r => r.json()).then(d => {
+    if (d.error) { toast(d.error); return; }
+    if (SCH.data) { SCH.data.plans = d.plans; SCH.data.progress = d.progress; }
+    if (done) done(d);
+  }).catch(() => toast('保存失败：未连接取数服务'));
+}
+
+function yesterdayStr() {
+  const t = new Date();
+  t.setDate(t.getDate() - 1);
+  const m = String(t.getMonth() + 1).padStart(2, '0');
+  const d = String(t.getDate()).padStart(2, '0');
+  return `${t.getFullYear()}-${m}-${d}`;
+}
+
+function runPlatformNow(k) {
+  if (SERVER_OK === false) { toast('请先启动本机取数服务：python dashboard/server.py'); return; }
+  const plan = ((SCH.data || {}).plans || {})[k];
+  const reports = (plan && plan.reports) || [];
+  if (!reports.length) { toast(`${nameOf(k)} 未选择报表`); return; }
+  const y = yesterdayStr();
+  fetch('api/collect', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ platform: k, reports, start: y, end: y })
+  }).then(r => r.json()).then(d => {
+    if (d.error) { toast(d.error); return; }
+    toast(`已提交：${nameOf(k)} · ${reports.length} 张报表`);
+    ensurePoll();
+    SCH.loaded = false; loadSchedule(false);
+  }).catch(() => toast('提交失败：未连接取数服务'));
+}
+
+function runAllNow() {
+  const plans = ((SCH.data || {}).plans) || {};
+  const keys = Object.keys(plans).filter(k => (plans[k].reports || []).length);
+  if (!keys.length) { toast('没有可执行的平台计划'); return; }
+  keys.forEach(runPlatformNow);
+  toast(`已提交 ${keys.length} 个平台，共 ${keys.reduce((n, k) => n + plans[k].reports.length, 0)} 张报表`);
+}
+
+const UPLOAD_REPORTS = {
+  meituan: REPORT_LISTS.meituan,
+  eleme: REPORT_LISTS.eleme,
+  jd: REPORT_LISTS.jd,
+  qimai: REPORT_LISTS.qimai
+};
+const UP = { platform: 'meituan', report: 'business', file: null, allStore: false, updateDb: true, busy: false, result: null };
+
+function uploadTab() {
+  const plats = PLAT_FILTER.map(([k, n]) => `<option value="${k}" ${UP.platform === k ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  const reports = (UPLOAD_REPORTS[UP.platform] || []).map(([t, k]) =>
+    `<option value="${k || t}" ${UP.report === (k || t) ? 'selected' : ''}>${esc(t)}</option>`).join('');
+  return `<section class="card">
+    <div class="sh"><h2>人工上传原表</h2>
+      <p>把你从平台下载的原表上传到这里，日期会从文件中自动识别。支持单日和连续多日的日维度数据。</p></div>
+    <div class="up-box">
+      <div class="up-grid">
+        <label class="up-f">平台
+          <select data-up="platform">${plats}</select></label>
+        <label class="up-f">报表类型
+          <select data-up="report">${reports}</select></label>
+      </div>
+      <div class="up-f" style="margin-top:14px">平台原表
+        <input type="file" accept=".xls,.xlsx,.csv" data-up="file">
+        <span class="hint">${UP.file ? '已选择：' + esc(UP.file.name) : '支持 .xls / .xlsx / .csv，每份不超过 100MB。请保留原始表头和「日期」列。'}</span>
+      </div>
+      <label class="up-ck"><input type="checkbox" data-up="allStore" ${UP.allStore ? 'checked' : ''}>
+        我确认这份原表是在平台选择「全部门店」导出的</label>
+      <label class="up-ck"><input type="checkbox" data-up="updateDb" ${UP.updateDb ? 'checked' : ''}>
+        校验通过后更新看板</label>
+      <div class="hint">门店数量少几家不拦截导入。文件中的日期缺口会单独提示；同日期的数据整日替换，旧版本留存。</div>
+      <div class="up-acts"><button class="btn primary" data-cact="upload" ${UP.busy ? 'disabled' : ''}>
+        ${UP.busy ? '上传中…' : '上传并更新看板'}</button></div>
+      ${UP.result ? `<div class="up-res ${UP.result.ok ? 'ok' : 'err'}">${esc(UP.result.text)}</div>` : ''}
+    </div>
+  </section>`;
+}
+
+function dataMgrCard() {
+  return `<section class="card">
+    <div class="sh"><h2>数据管理</h2>
+      <p>清空本机已采集或上传的数据后重新下载。操作不可撤销。</p></div>
+    <div class="up-acts" style="gap:10px;flex-wrap:wrap">
+      <button class="btn" data-cact="clear" ${UP.busy ? 'disabled' : ''}>仅清除数据</button>
+      <button class="btn ghost-danger" data-cact="reset" ${UP.busy ? 'disabled' : ''}>全部重置</button>
+    </div>
+    <div class="hint">仅清除数据：删除原始表、上传归档、看板汇总与任务历史，保留登录态和采集计划，下载后无需重新登录。全部重置：连登录态和采集计划一起清空，需三平台重新登录。</div>
+  </section>`;
+}
+
+function doUpload() {
+  if (!UP.file) { toast('请先选择要上传的原表文件'); return; }
+  if (!UP.allStore) { toast('请先勾选「确认原表是全部门店导出」'); return; }
+  if (UP.file.size > 100 * 1024 * 1024) { toast('单个文件不能超过 100MB'); return; }
+  UP.busy = true; render();
+  const reader = new FileReader();
+  reader.onload = () => {
+    const b64 = String(reader.result).split(',')[1] || '';
+    fetch('api/upload', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ platform: UP.platform, report: UP.report,
+                             filename: UP.file.name, updateDb: UP.updateDb, data: b64 })
+    }).then(r => r.json()).then(d => {
+      UP.busy = false;
+      if (d.error) { UP.result = { ok: false, text: d.error }; render(); return; }
+      UP.result = { ok: true, text: d.message };
+      UP.file = null;
+      render();
+      toast('上传完成');
+      loadCollect(false);
+    }).catch(() => {
+      UP.busy = false; UP.result = { ok: false, text: '上传失败：未连接取数服务' }; render();
+    });
+  };
+  reader.onerror = () => { UP.busy = false; toast('读取文件失败'); render(); };
+  reader.readAsDataURL(UP.file);
+}
+
+function nameOf(key) {
+  const plat = (COLLECT.platforms || []).find(x => x.key === key);
+  return plat ? plat.name : key;
+}
+
+function startCollect(key) {
+  if (SERVER_OK === false) { toast('请先启动本机取数服务：python dashboard/server.py'); return; }
+  const reports = [...(CS.sel[key] || [])];
+  if (!reports.length) { toast('请至少勾选一个报表'); return; }
+  const start = CS.start, end = CS.end;
+  if (!start || !end) { toast('请先在上方选择采集日期'); return; }
+  if (start > end) { toast('采集开始日期不能晚于结束日期'); return; }
+  fetch('api/collect', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ platform: key, reports, start, end })
+  }).then(r => r.json()).then(d => {
+    if (d.error) { toast(d.error); return; }
+    toast(`已提交：${nameOf(key)} · ${reports.length} 张报表`);
+    CS.tab = 'tasks';
+    render();
+    ensurePoll();
+  }).catch(() => toast('提交失败：未连接取数服务'));
+}
+
+function ensurePoll() {
+  if (pollTimer) return;
+  pollTimer = setInterval(() => {
+    if (state.view !== 'aiquery' || CS.tab !== 'tasks') return;
+    fetch('api/tasks', { cache: 'no-store' }).then(r => r.json()).then(d => {
+      COLLECT.tasks = d.tasks || [];
+      if (state.view === 'aiquery' && CS.tab === 'tasks') render();
+      if (!COLLECT.tasks.some(t => t.status === 'running')) {
+        clearInterval(pollTimer); pollTimer = null;
+      }
+    }).catch(() => {});
+  }, 4000);
+}
+
+document.addEventListener('click', e => {
+  const tab = e.target.closest('[data-ctab]');
+  if (tab) {
+    CS.tab = tab.dataset.ctab; render();
+    if (CS.tab === 'tasks') ensurePoll(); else loadCollect(false);
+    return;
+  }
+
+  const cfa = e.target.closest('[data-cpfact]');
+  if (cfa) {
+    CS.plats = cfa.dataset.cpfact === 'all' ? new Set(PLAT_FILTER.map(([k]) => k)) : new Set();
+    render(); return;
+  }
+
+  const g = e.target.closest('[data-gact]');
+  if (g) { gapAction(g.dataset.gact, g); return; }
+
+  const sa = e.target.closest('[data-sact]');
+  if (sa) {
+    const p = sa.dataset.p;
+    SCH.open[p] = SCH.open[p] === false;
+    render(); return;
+  }
+
+  const act = e.target.closest('[data-cact]');
+  if (!act) return;
+  const p = act.dataset.p;
+  const kind = act.dataset.cact;
+  if (kind === 'refresh' || kind === 'refreshlog') { loadCollect(true); return; }
+  if (kind === 'refreshsched') { SCH.loaded = false; loadSchedule(true); return; }
+  if (kind === 'runtask') { runPlatformNow(p); return; }
+  if (kind === 'runall') { runAllNow(); return; }
+  if (kind === 'upload') { doUpload(); return; }
+  if (kind === 'clear') {
+    if (!confirm('确定清除所有已采集的原始表和上传数据？看板将清空，但登录态和采集计划会保留。此操作不可撤销。')) return;
+    fetch('api/clear', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+      .then(r => r.json()).then(d => { toast(d.message || '已清除'); setTimeout(() => location.reload(), 500); })
+      .catch(() => toast('清除失败：未连接取数服务'));
+    return;
+  }
+  if (kind === 'reset') {
+    if (!confirm('确定全部重置？数据、登录态、采集计划都会被清空，之后需要三平台重新登录。此操作不可撤销。')) return;
+    fetch('api/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+      .then(r => r.json()).then(d => { toast(d.message || '已重置'); setTimeout(() => location.reload(), 500); })
+      .catch(() => toast('重置失败：未连接取数服务'));
+    return;
+  }
+  if (kind === 'all' || kind === 'none') {
+    const plat = (COLLECT.platforms || []).find(x => x.key === p);
+    CS.sel[p] = new Set(kind === 'all'
+      ? (plat.reports || []).filter(r => r.key).map(r => r.key) : []);
+    render(); return;
+  }
+  if (kind === 'auth') {
+    if (SERVER_OK === false) { toast('请先启动 dashboard/server.py'); return; }
+    fetch('api/auth', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ platform: p })
+    }).then(r => r.json()).then(d => toast(d.message || d.error || '已打开登录窗口'))
+      .catch(() => toast('打开登录窗口失败'));
+    return;
+  }
+  if (kind === 'pause') {
+    const plat = (COLLECT.platforms || []).find(x => x.key === p);
+    const next = !(plat && plat.paused);
+    fetch('api/pause', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ platform: p, paused: next })
+    }).then(r => r.json()).then(d => {
+      if (d.error) { toast(d.error); return; }
+      toast(`${nameOf(p)} 已${next ? '暂停' : '恢复'}采集`);
+      loadCollect(false); render();
+    }).catch(() => toast('操作失败：未连接取数服务'));
+    return;
+  }
+  if (kind === 'disconnect') {
+    if (!confirm(`断开【${nameOf(p)}】授权后，本机登录态将被清除，需重新登录才能采集。确定断开？`)) return;
+    fetch('api/disconnect', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ platform: p })
+    }).then(r => r.json()).then(d => {
+      if (d.error) { toast(d.error); return; }
+      toast(d.message || '已断开授权');
+      loadCollect(false); render();
+    }).catch(() => toast('操作失败：未连接取数服务'));
+    return;
+  }
+  if (kind === 'collect') startCollect(p);
+});
+
+/* 缺口面板动作 */
+function gapAction(kind, el) {
+  if (kind === 'recheck') { GS.loaded = false; GS.start = ''; GS.end = ''; loadGaps(); return; }
+  if (kind === 'apply') { GS.loaded = false; loadGaps(); return; }
+  if (kind === 'all') {
+    if (el && el.type === 'checkbox' && !el.checked) GS.sel.clear();
+    else gapRows().forEach(g => GS.sel.add(gapKey(g)));
+    render(); return;
+  }
+  if (kind === 'none') { GS.sel.clear(); render(); return; }
+  if (kind === 'prev') { GS.page = Math.max(1, GS.page - 1); render(); return; }
+  if (kind === 'next') { GS.page += 1; render(); return; }
+  if (kind === 'fill') {
+    const items = gapRows().filter(g => GS.sel.has(gapKey(g)))
+      .map(g => ({ platform: g.platform, report: g.report, date: g.date }));
+    if (!items.length) { toast('请先勾选要补齐的缺口'); return; }
+    fetch('api/gaps/fill', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items })
+    }).then(r => r.json()).then(d => {
+      if (d.error) { toast(d.error); return; }
+      toast(`已提交 ${d.ids.length} 个补数任务`);
+      CS.tab = 'tasks'; render(); ensurePoll();
+    }).catch(() => toast('提交失败：未连接取数服务'));
+    return;
+  }
+  if (kind === 'update') {
+    fetch('api/rebuild', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: '{}' })
+      .then(r => r.json()).then(d => {
+        toast(d.message || '看板已更新');
+        loadCollect(false);
+      }).catch(() => toast('更新失败：未连接取数服务'));
+  }
+}
+
+document.addEventListener('change', e => {
+  const up = e.target.closest('[data-up]');
+  if (up) {
+    const k = up.dataset.up;
+    if (k === 'platform') {
+      UP.platform = up.value;
+      const first = (UPLOAD_REPORTS[UP.platform] || [['', '']])[0];
+      UP.report = first[1] || first[0];
+      UP.file = null; UP.result = null; render();
+    } else if (k === 'report') {
+      UP.report = up.value;
+    } else if (k === 'file') {
+      UP.file = up.files && up.files[0] ? up.files[0] : null;
+      UP.result = null;
+      const hint = up.parentElement.querySelector('.hint');
+      if (hint) hint.textContent = UP.file ? '已选择：' + UP.file.name
+        : '支持 .xls / .xlsx / .csv，每份不超过 100MB。请保留原始表头和「日期」列。';
+    } else if (k === 'allStore') {
+      UP.allStore = up.checked;
+    } else if (k === 'updateDb') {
+      UP.updateDb = up.checked;
+    }
+    return;
+  }
+
+  const schAll = e.target.closest('[data-schall]');
+  if (schAll) {
+    const on = schAll.checked;
+    const plans = ((SCH.data || {}).plans) || {};
+    Object.keys(plans).forEach(k => saveSchedule({ platform: k, enabled: on }));
+    const label = schAll.parentElement.lastChild;
+    if (label) label.textContent = on ? '已开启' : '未开启';
+    toast(`自动取数调度已${on ? '启用' : '停用'}`);
+    return;
+  }
+
+  const schEn = e.target.closest('[data-schen]');
+  if (schEn) {
+    const p = schEn.dataset.schen;
+    const on = schEn.checked;
+    schEn.parentElement.lastChild.textContent = on ? '启用' : '停用';
+    saveSchedule({ platform: p, enabled: on }, d => toast(`${nameOf(p)} 自动取数已${on ? '启用' : '停用'}`));
+    return;
+  }
+
+  const schTime = e.target.closest('[data-schtime]');
+  if (schTime) {
+    const p = schTime.dataset.schtime;
+    saveSchedule({ platform: p, time: schTime.value }, () => {
+      toast(`${nameOf(p)} 执行时间改为 ${schTime.value}`);
+      SCH.loaded = false; loadSchedule(false);
+    });
+    return;
+  }
+
+  const schRep = e.target.closest('[data-schrep]');
+  if (schRep) {
+    const p = schRep.dataset.schrep;
+    const box = schRep.closest('.msel-body');
+    const picks = [...box.querySelectorAll('input[data-schrep]')].filter(x => x.checked).map(x => x.value);
+    const sum = document.querySelector(`[data-msum="${p}"]`);
+    if (sum) sum.textContent = `已选 ${picks.length}/${box.querySelectorAll('input[data-schrep]').length} 张`;
+    if (!picks.length) { schRep.checked = true; box.querySelectorAll('input[data-schrep]').forEach(x => { x.checked = x === schRep; }); toast('至少保留一张表'); return; }
+    saveSchedule({ platform: p, reports: picks });
+    return;
+  }
+
+  const gk = e.target.closest('input[data-gk]');
+  if (gk) {
+    gk.checked ? GS.sel.add(gk.dataset.gk) : GS.sel.delete(gk.dataset.gk);
+    render(); return;
+  }
+
+  const gf = e.target.closest('[data-gf]');
+  if (gf) {
+    const f = gf.dataset.gf;
+    GS[f] = gf.value;
+    if (f === 'platform' && GS.report !== 'all'
+      && !gapReports().some(([k]) => k === GS.report)) GS.report = 'all';
+    GS.sel.clear(); GS.page = 1;
+    if (f === 'type') render(); else { GS.loaded = false; loadGaps(); }
+    return;
+  }
+
+  const cpf = e.target.closest('[data-cpf]');
+  if (cpf) {
+    if (!CS.plats) CS.plats = new Set(PLAT_FILTER.map(([k]) => k));
+    cpf.checked ? CS.plats.add(cpf.dataset.cpf) : CS.plats.delete(cpf.dataset.cpf);
+    render(); return;
+  }
+
+  const el = e.target.closest('input[data-p][data-r]');
+  if (!el || !el.dataset.r) return;
+  const set = CS.sel[el.dataset.p] || (CS.sel[el.dataset.p] = new Set());
+  el.checked ? set.add(el.dataset.r) : set.delete(el.dataset.r);
+  const plat = (COLLECT.platforms || []).find(x => x.key === el.dataset.p);
+  const cnt = document.querySelector(`[data-count="${el.dataset.p}"]`);
+  if (cnt && plat) cnt.textContent = `(${set.size}/${(plat.reports || []).length})`;
+});
+
+document.addEventListener('change', e => {
+  const cf = e.target.closest('[data-cf]');
+  if (!cf) return;
+  CS[cf.dataset.cf] = cf.value;
+});
+
+/* 核心指标：显示/隐藏环比行 */
+document.addEventListener('change', e => {
+  const el = e.target.closest('[data-kpidelta]');
+  if (!el) return;
+  state.showDelta = el.value === '1';
+  document.querySelectorAll('.kpis').forEach(box => box.classList.toggle('no-delta', !state.showDelta));
+});
+
+/* ============================================================
+ * 8. 事件
+ * ============================================================ */
+window.addEventListener('hashchange', () => {
+  const v = location.hash.replace('#', '');
+  if (TITLES[v] && v !== state.view) { state.view = v; state.open.add(GROUP_OF[v]); render(); }
+});
+
+document.addEventListener('change', e => {
+  const s = e.target.closest('[data-revf]');
+  if (!s) return;
+  state.revFilter[s.dataset.revf] = s.value;
+  state.panelPage.revList = 1;
+  render();
+});
+
+document.addEventListener('click', e => {
+  const rt = e.target.closest('[data-revtab]');
+  if (rt) { state.revTab = Number(rt.dataset.revtab); state.panelPage.revList = 1; render(); return; }
+  const rs = e.target.closest('[data-revsub]');
+  if (rs) { state.revSub = rs.dataset.revsub; state.panelPage.revList = 1; render(); return; }
+  const rq = e.target.closest('[data-revsearch]');
+  if (rq) {
+    state.revFilter.q = (document.querySelector('#revQ')?.value || '').trim();
+    state.panelPage.revList = 1;
+    render();
+    return;
+  }
+  const bt = e.target.closest('[data-basistab]');
+  if (bt) { state.basisTab = Number(bt.dataset.basistab); render(); return; }
+  const bc = e.target.closest('[data-basischip]');
+  if (bc) {
+    const [k, b] = bc.dataset.basischip.split(':');
+    state.basisChip[k] = b;
+    state.panelPage[k === 'shop' ? 'basisShop' : 'basisRate'] = 1;
+    render();
+    return;
+  }
+  /* 趋势多选下拉：点击下拉外部则收起 */
+  if (state.prodTrendOpen && !e.target.closest('.prod-dropdown')) {
+    state.prodTrendOpen = false;
+    render();
+    return;
+  }
+  const pd = e.target.closest('[data-proddrop]');
+  if (pd) {
+    state.prodTrendOpen = !state.prodTrendOpen;
+    render();
+    return;
+  }
+  const pck = e.target.closest('[data-prodcheck]');
+  if (pck) {
+    const v = pck.dataset.prodcheck;
+    if (state.prodTrendSel.has(v)) state.prodTrendSel.delete(v);
+    else state.prodTrendSel.add(v);
+    render();
+    return;
+  }
+  const pa = e.target.closest('[data-prodall]');
+  if (pa) {
+    const daily = (D.series || {}).prodDaily || [];
+    const drinkDaily = daily.filter(d => d.category !== '其他');
+    if (pa.dataset.prodall === '1') drinkDaily.forEach(d => state.prodTrendSel.add(d.name));
+    else state.prodTrendSel.clear();
+    render();
+    return;
+  }
+  const cr = e.target.closest('[data-catrow]');
+  if (cr) {
+    const c = cr.dataset.catrow;
+    if (state.prodCatOpen.has(c)) state.prodCatOpen.delete(c);
+    else state.prodCatOpen.add(c);
+    render();
+    return;
+  }
+  const pg = e.target.closest('[data-pg]');
+  if (pg && !pg.disabled) {
+    const [id, n] = pg.dataset.pg.split(':');
+    state.panelPage[id] = Number(n);
+    render();
+    return;
+  }
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  if (el.dataset.act === 'stub') { toast(el.dataset.msg || '框架占位：功能待接入'); return; }
+  if (el.dataset.act === 'export') {
+    const plat = $('#dlPlat')?.value, report = $('#dlReport')?.value;
+    const s = $('#dlStart')?.value, en = $('#dlEnd')?.value;
+    if (!s || !en) { toast('请选择起止日期'); return; }
+    if (s > en) { toast('起始日期不能晚于结束日期'); return; }
+    const p = PLATS.find(x => x.key === plat);
+    toast(`已生成任务：${p ? p.name : plat} · ${report} · ${s} ~ ${en}（框架占位）`);
+  }
+});
+
+$('#brandSwitch').onchange = e => {
+  D.brand = e.target.value;
+  render();
+};
+
+/* 启动 */
+(function boot() {
+  const brands = D.brands && D.brands.length ? D.brands : [D.brand || '默认品牌'];
+  $('#brandSwitch').innerHTML = brands.map(b =>
+    `<option ${b === (D.brand || brands[0]) ? 'selected' : ''}>${esc(b)}</option>`).join('');
+  render();
+  loadGaps();
+})();
+</script>
+</body>
+</html>
