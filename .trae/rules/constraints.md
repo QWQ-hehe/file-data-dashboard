@@ -101,7 +101,7 @@ from playwright.sync_api import sync_playwright
 
 **必须**
 
-- 数据口径、指标计算、筛选逻辑的修改，一律改 `dashboard/build_data.py`，由它重新生成 `dashboard/data.js`。
+- 数据口径、指标计算、筛选逻辑的修改，一律改 `services/query/aggregator.py`，由它重新生成 `dashboard/data.js`。
 - 采集范围、报表类型的修改，一律改 `exporter/config/platforms.py`。
 
 **禁止**

@@ -10,7 +10,7 @@
 |---|---|---|
 | 展示层 | `dashboard/index.html` | 视图切换、筛选控件、图表渲染、任务状态轮询 |
 | 服务层 | `dashboard/server.py` | 静态托管 + `/api/*` 路由、任务队列、定时调度、缺口检测、调用采集子进程 |
-| 数据层 | `dashboard/build_data.py` | 扫描 CSV → 抽取明细 → 聚合 → 写 `data.js` 或返回 JSON |
+| 数据层 | `services/query/`（aggregator / cache / writer） | 扫描 CSV → 抽取明细 → 聚合 → 写 `data.js` 或返回 JSON |
 | 数据层 | `dashboard/store_rel.py` | 门店关系表 / 门店活动配置表读写 |
 | 采集层 | `exporter/export.py`、`login.py`、`probe.py` | 导出入口、登录态保存、页面探测 |
 | 采集层 | `exporter/lib/*` | `env` / `browser` / `lock` / `download` / `human` / `logger` / `accounts` |
@@ -22,7 +22,7 @@
 ```
 启动看板.bat → dashboard/server.py
                  ├─→ dashboard/store_rel.py → data/unified.db
-                 ├─→ dashboard/build_data.py → exporter/downloads/*.csv → dashboard/data.js
+                 ├─→ services/query → 导出数据/*.csv → dashboard/data.js
                  └─→ 子进程 exporter/export.py、login.py
                               ├─→ config/platforms.py
                               ├─→ lib/env.py（须先于 playwright 导入）
@@ -49,7 +49,7 @@ import_to_db.py → 导出数据/*.csv → data/unified.db
   → 逐报表导出 CSV                         落盘 exporter/downloads/<平台>/
   → import_to_db.py                        读 导出数据/ 与下载的 CSV，写入 data/unified.db
   → server.rebuild_dashboard()
-  → build_data.rebuild(write=True)         重算并覆盖 dashboard/data.js
+  → query.rebuild(write=True)         重算并覆盖 dashboard/data.js
   → 前端 toast「看板已更新」（刷新页面查看）
 ```
 
@@ -80,7 +80,7 @@ index.html
 ```
 
 - **不经过任何接口**，所以首屏秒开。
-- `data.js` 由 `build_data.rebuild(write=True)` 生成，文件头带自动生成声明与生成时间，禁止手工编辑。
+- `data.js` 由 `services.query.rebuild(write=True)` 生成，文件头带自动生成声明与生成时间，禁止手工编辑。
 - 首屏数据的新鲜度取决于最近一次采集/上传后是否触发过重建。
 
 ---
@@ -92,7 +92,7 @@ index.html
 ```
 前端 fetch('api/dashboard?platform=…&start=…&end=…')
   → server.Handler.do_GET          参数校验（日期格式、起止顺序）
-  → build_data.query_dashboard(filters)
+  → query.query_dashboard(filters)
   → get_extract_cache()            进程内缓存；为空时走 fresh_extract()
       → scan_files()              扫描 exporter/downloads/ 与 data/raw/
       → read_table()              逐文件解析 CSV/XLSX 为「表头 + 行字典」
@@ -120,7 +120,7 @@ index.html
 前端维护页 → /api/store/* → dashboard/store_rel.py → data/unified.db
                                   ├─ dim_store_relation   门店信息表（统一编码 + M/E/J 门店 id）
                                   └─ fact_store_activity  门店活动配置表
-商品映射 → build_data.load_product_mapping() → fact_product_mapping / dim_product
+商品映射 → products.load_product_mapping() → fact_product_mapping / dim_product
 ```
 
 **要点**

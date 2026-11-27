@@ -756,9 +756,11 @@ def _norm_name(s):
 
 def sync_mapping():
     """扫描已导出的商品表，把平台商品名称去重写入映射表，并刷新累计销量。"""
-    from dashboard import build_data as bd
+    from services.query.aggregator import PN
+    from services.query.extractor import classify, num, read_table
+    from services.shared.paths import DOWNLOAD_DIR, RAW_DIR
     files = []
-    for folder in (bd.DOWNLOADS, bd.RAW):
+    for folder in (DOWNLOAD_DIR, RAW_DIR):
         if folder.exists():
             for f in folder.rglob("*"):
                 if f.suffix.lower() in (".csv", ".xls", ".xlsx"):
@@ -766,22 +768,22 @@ def sync_mapping():
     names, sales = set(), {}
     for path in files:
         try:
-            table = bd.read_table(path)
+            table = read_table(path)
         except Exception:
             table = None
         if not table:
             continue
         head, rows = table
-        if bd.classify(head) != "goods":
+        if classify(head) != "goods":
             continue
-        platform = bd.PN.get(path.parent.name, path.parent.name)
+        platform = PN.get(path.parent.name, path.parent.name)
         for row in rows:
             item = str(row.get("商品名") or row.get("商品名称") or "").strip()
             if not item:
                 continue
             key = (platform, item)
             names.add(key)
-            v = bd.num(row.get("商品销量")) if "商品销量" in row else bd.num(row.get("销量"))
+            v = num(row.get("商品销量")) if "商品销量" in row else num(row.get("销量"))
             sales[key] = (sales.get(key) or 0) + (v or 0)
     init_db()
     added = 0

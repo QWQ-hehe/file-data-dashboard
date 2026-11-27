@@ -15,7 +15,7 @@ import time
 from datetime import date, timedelta
 from pathlib import Path
 
-from dashboard.build_data import rebuild
+from services.query import rebuild
 from services.collector.config.platforms import DOWNLOAD_DIR, PLATFORMS
 from services.collector.lib import accounts
 from services.collector.state_store import (
@@ -581,7 +581,7 @@ def open_login(platform):
 
 def dashboard(filters):
     """看板筛选查询入口（步骤 3 迁入 services/query 后改为 re-export）。"""
-    from dashboard.build_data import query_dashboard
+    from services.query import query_dashboard
     return query_dashboard(filters)
 
 
