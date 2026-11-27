@@ -202,13 +202,35 @@ services/collector/{logs,.pw-browsers} → 原地保留（采集侧工具目录�
 
 | 步骤 | 状态 | 完成时间 | 备注 |
 |---|---|---|---|
-| 1 采集层归位 | ☐ 未开始 | | |
-| 2 服务层拆分 | ☐ 未开始 | | |
-| 3 查询层拆分 | ☐ 未开始 | | |
-| 4 前端与数据分家 | ☐ 未开始 | | |
+| 1 采集层归位 | ☑ 已完成 | 2026-11-27 | 采集 CSV 与入库行数逐表一致 |
+| 2 服务层拆分 | ☑ 已完成 | 2026-11-27 | 4 个 GET 接口与基线一致，真实调度跑通 |
+| 3 查询层拆分 | ☑ 已完成 | 2026-11-27 | 6 次 data.js 比对 0 差异，筛选耗时 1.44s |
+| 4 前端与数据分家 | ☑ 已完成 | 2026-11-27 | web/data/runtime 落位，采集+入库全链路复测通过 |
 
 ## 变更记录
 
 | 日期 | 步骤 | 变更摘要 | 验收结果 |
 |---|---|---|---|
-| | | | |
+| 2026-11-27 | 1 | `exporter/` → `services/collector/`，`import_to_db.py` → `importer.py`，引入 `paths.py` | 8 张表行数与迁移前 0 差异 |
+| 2026-11-27 | 2 | `server.py` 拆为 `services/web/{app,router}.py` + `collector/{pipeline,scheduler,state_store}.py` | 接口基线一致，定时任务真实下发成功 |
+| 2026-11-27 | 3 | `build_data.py` 拆为 `services/query/` 七个模块，1525 行 → 删除 | 函数级指纹全等，data.js 0 差异 |
+| 2026-11-27 | 4 | 前端迁 `web/`，数据迁 `data/`、`runtime/` | 首屏/筛选/导出/入库全部通过 |
+
+## 冷启动演练记录（2026-11-27）
+
+从远端全新 `git clone`（`bada451`）到无 `data/`、无 `runtime/`、无浏览器 profile 的目录验证：
+
+| 检查项 | 结果 |
+|---|---|
+| 全模块导入（12 个包，含 export/login/importer） | 全部 OK，无隐式路径依赖 |
+| 无数据启动服务（8788） | `/index.html` 200、`/api/status` 200、`/api/tasks`、`/api/schedule`、`/api/gaps`、`/api/dashboard`、`/api/store/list` 全部 200，无异常栈 |
+| 空 `data/export/` 执行 importer | 友好提示并以 exit 1 退出，**数据库未改动**（mtime 不变、无新备份） |
+| 双击 `启动看板.bat` | 正常拉起服务，浏览器可访问 |
+
+演练发现并修复的上手障碍：
+
+| 问题 | 修复 |
+|---|---|
+| 缺 `README.md` / `requirements.txt`，新机器无安装指引 | 补齐 README（安装/登录/采集/入库/启动/FAQ）与依赖清单（playwright、openpyxl） |
+| `启动看板.bat` 硬编码本机 Conda 路径，换机即失败 | 改为 `.venv` → 本机 Conda → `PATH` 三级回退，并做可用性探测 |
+| importer 在空目录先 DROP 全部表再报 `FileNotFoundError` | 导入前检查 CSV 是否存在，为空则直接返回；单文件缺失改为告警跳过 |

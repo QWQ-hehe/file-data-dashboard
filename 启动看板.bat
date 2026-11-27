@@ -1,7 +1,17 @@
 @echo off
 cd /d "%~dp0"
 
-set "PY=D:\software\miniconda3\envs\exporter\python.exe"
+rem Python 解释器：优先项目内 .venv，其次本机 Conda 环境，最后 PATH 中的 python
+set "PY=%~dp0.venv\Scripts\python.exe"
+if not exist "%PY%" set "PY=D:\software\miniconda3\envs\exporter\python.exe"
+if not exist "%PY%" set "PY=python"
+
+"%PY%" -V >nul 2>nul
+if errorlevel 1 (
+  echo [ERROR] Python not found. Create .venv or install Python 3.9+ and add it to PATH.
+  pause
+  exit /b 1
+)
 set "PORT=8788"
 set "URL=http://127.0.0.1:%PORT%/"
 

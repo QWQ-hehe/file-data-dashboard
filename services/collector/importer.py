@@ -45,7 +45,10 @@ def txt(s):
     return s if s else None
 
 def read_dict(path):
-    """读取CSV为 list[dict]，跳过全空行"""
+    """读取CSV为 list[dict]，跳过全空行；文件缺失时告警并返回空列表"""
+    if not os.path.exists(path):
+        print(f"[跳过] 缺少文件：{os.path.basename(path)}")
+        return []
     rows = []
     with open(path, encoding="utf-8-sig", newline="") as f:
         rd = csv.DictReader(f)
@@ -586,6 +589,10 @@ def import_jd_score(con, m, e, j):
 
 # ---------------- 主流程 ----------------
 def main():
+    if not os.path.isdir(CSV_DIR) or not any(f.lower().endswith(".csv") for f in os.listdir(CSV_DIR)):
+        print(f"[ERROR] 未在 {CSV_DIR} 找到 CSV 文件，已跳过本次导入（数据库未改动）。")
+        print("        请先把平台导出的 CSV 归集到该目录，再运行：python -m services.collector.importer")
+        return 1
     log = []
     def L(s): log.append(s); print(s)
     # 备份
@@ -626,4 +633,4 @@ def main():
     L(f"\n[日志] {LOG}")
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
